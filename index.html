@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>말씀 암송 카드</title>
+<meta name="description" content="개역개정 말씀을 낱말카드로 뒤집으며 외우는 개인 암송 앱">
+<meta name="theme-color" content="#FFF8EC">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="암송카드">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#FFF8EC; --paper:#FFFDF8; --ink:#5B4A42; --ink-soft:#9A877C; --line:#EEDFCB;
+  --mint:#BFE8D6; --mint-d:#6CC4A1; --pink:#FFD3DA; --pink-d:#F28AA0;
+  --butter:#FFE9A8; --butter-d:#F2C14E; --sky:#CDE7FF; --lav:#E6DCFF;
+  --shadow:0 6px 0 rgba(91,74,66,.08), 0 10px 24px rgba(91,74,66,.10);
+  --r:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  font-family:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color:var(--ink); background:var(--cream);
+  background-image:radial-gradient(#F3E3CC 1.4px, transparent 1.6px);
+  background-size:22px 22px;
+  -webkit-font-smoothing:antialiased;
+}
+.jua{font-family:'Jua','Gowun Dodum',sans-serif;font-weight:400}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+#app{max-width:520px;margin:0 auto;min-height:100%;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));position:relative}
+
+/* ---------- 공통 ---------- */
+.topbar{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+.topbar h1{margin:0;font-family:'Jua';font-weight:400;font-size:1.65rem;letter-spacing:-.5px;flex:1;display:flex;align-items:center;gap:8px}
+.topbar h2{margin:0;font-family:'Jua';font-weight:400;font-size:1.35rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:42px;height:42px;border-radius:14px;background:var(--paper);box-shadow:var(--shadow);display:grid;place-items:center;font-size:1.15rem;flex:none}
+.icon-btn:active{transform:translateY(2px)}
+.btn{font-family:'Jua';font-size:1.05rem;padding:13px 18px;border-radius:16px;background:var(--paper);box-shadow:var(--shadow);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s}
+.btn:active{transform:translateY(2px)}
+.btn.mint{background:var(--mint)} .btn.pink{background:var(--pink)} .btn.butter{background:var(--butter)} .btn.sky{background:var(--sky)} .btn.lav{background:var(--lav)}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.panel{background:var(--paper);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:16px;position:relative}
+.panel-title{font-family:'Jua';font-size:1.1rem;margin:0 0 12px;display:flex;align-items:center;gap:6px}
+.muted{color:var(--ink-soft)}
+.small{font-size:.86rem}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+.tape{position:absolute;top:-9px;left:50%;width:84px;height:20px;transform:translateX(-50%) rotate(-3deg);
+  background:repeating-linear-gradient(45deg,rgba(255,211,218,.85) 0 8px,rgba(255,255,255,.7) 8px 16px);border-radius:3px;opacity:.95}
+.tape.mint{background:repeating-linear-gradient(45deg,rgba(191,232,214,.9) 0 8px,rgba(255,255,255,.7) 8px 16px)}
+.tape.butter{background:repeating-linear-gradient(45deg,rgba(255,233,168,.95) 0 8px,rgba(255,255,255,.7) 8px 16px)}
+.empty{text-align:center;padding:26px 10px;color:var(--ink-soft)}
+.empty .big{font-size:2.6rem;display:block;margin-bottom:8px}
+
+/* ---------- 홈 ---------- */
+.review-box{background:var(--butter);border-radius:var(--r);padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:12px}
+.review-box .num{font-family:'Jua';font-size:2rem;line-height:1}
+.deck{display:flex;align-items:center;gap:14px;padding:14px;border-radius:18px;background:var(--cream);margin-bottom:10px;width:100%;text-align:left}
+.deck:active{transform:scale(.99)}
+.deck .emo{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:1.6rem;flex:none}
+.deck .name{font-family:'Jua';font-size:1.1rem}
+.bar{height:9px;border-radius:9px;background:#F1E6D6;overflow:hidden;margin-top:7px}
+.bar>i{display:block;height:100%;background:var(--mint-d);border-radius:9px;transition:width .4s}
+
+/* 도장판 */
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-head .t{font-family:'Jua';flex:1;text-align:center;font-size:1.05rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal .dow{font-size:.75rem;color:var(--ink-soft);padding-bottom:2px}
+.cal .d{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:.82rem;position:relative;background:var(--cream)}
+.cal .d.out{background:none}
+.cal .d.today{outline:2px dashed var(--butter-d)}
+.cal .d.on{background:none}
+.cal .d.on::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--pink);border:2px solid var(--pink-d);transform:rotate(-12deg)}
+.cal .d.on span{position:relative;font-size:1.05rem}
+.streak{display:flex;gap:10px;margin-top:12px}
+.streak div{flex:1;background:var(--cream);border-radius:14px;padding:9px;text-align:center}
+.streak b{font-family:'Jua';font-weight:400;font-size:1.3rem;display:block}
+
+/* ---------- 묶음 상세 ---------- */
+.card-row{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1.5px dashed var(--line)}
+.card-row:last-child{border-bottom:0}
+.card-row .ref{font-family:'Jua';font-size:1.02rem}
+.card-row .txt{font-size:.85rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:.74rem;padding:4px 9px;border-radius:20px;white-space:nowrap;flex:none}
+.badge.new{background:var(--sky)} .badge.learn{background:var(--pink)} .badge.known{background:var(--mint)} .badge.due{background:var(--butter)}
+.x-btn{width:30px;height:30px;border-radius:10px;color:var(--ink-soft);flex:none}
+.x-btn:hover{background:var(--cream)}
+.stats{display:flex;gap:8px;margin-bottom:14px}
+.stats div{flex:1;border-radius:16px;padding:10px 4px;text-align:center}
+.stats b{font-family:'Jua';font-weight:400;font-size:1.4rem;display:block}
+
+/* ---------- 구절 고르기 ---------- */
+.tabs{display:flex;background:var(--paper);border-radius:16px;padding:5px;box-shadow:var(--shadow);margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border-radius:12px;font-family:'Jua';font-size:1rem;color:var(--ink-soft)}
+.tabs button.on{background:var(--butter);color:var(--ink)}
+.crumbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.crumbs button{background:var(--cream);padding:6px 12px;border-radius:12px;font-family:'Jua'}
+.crumbs button.cur{background:var(--mint)}
+.grid{display:grid;gap:7px}
+.grid.books{grid-template-columns:repeat(3,1fr)}
+.grid.nums{grid-template-columns:repeat(6,1fr)}
+.grid button{background:var(--cream);border-radius:12px;padding:10px 2px;font-size:.92rem;min-height:42px}
+.grid button:active{transform:scale(.96)}
+.grid.nums button{font-family:'Jua';font-size:1rem}
+.grid button.sel{background:var(--mint-d);color:#fff}
+.grid button.mid{background:var(--mint)}
+.grid button.none{opacity:.35}
+.sub-h{font-family:'Jua';margin:14px 0 8px;color:var(--ink-soft);font-size:.95rem}
+.preview{background:var(--cream);border-radius:16px;padding:14px;margin-top:14px;line-height:1.75}
+.preview .pref{font-family:'Jua';font-size:1.1rem;margin-bottom:4px}
+sup{font-size:.68em;color:var(--mint-d);font-family:'Jua';margin:0 2px 0 4px}
+.set{margin-bottom:14px}
+.set-item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1.5px dashed var(--line)}
+.set-item:last-child{border-bottom:0}
+.add-mini{width:38px;height:38px;border-radius:12px;background:var(--mint);font-family:'Jua';font-size:1.2rem;flex:none}
+.add-mini.done{background:var(--cream);color:var(--mint-d)}
+.sticky-bottom{position:sticky;bottom:12px;z-index:5;margin-top:6px}
+
+/* ---------- 외우기 ---------- */
+.study{display:flex;flex-direction:column;min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px)}
+.progress-dots{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.progress-dots .bar{flex:1;margin:0;height:11px}
+.counter{font-family:'Jua';font-size:.98rem;min-width:52px;text-align:right}
+.toggles{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.chip{padding:7px 12px;border-radius:20px;background:var(--paper);box-shadow:0 3px 0 rgba(91,74,66,.07);font-size:.85rem}
+.chip.on{background:var(--lav)}
+.hints-lr{display:flex;justify-content:space-between;font-family:'Jua';font-size:.92rem;color:var(--ink-soft);margin:6px 4px 0}
+.stage{position:relative;flex:1;min-height:400px;margin:10px 0 16px;perspective:1400px}
+.ghost{position:absolute;inset:14px 10px;border-radius:26px;background:var(--paper);box-shadow:var(--shadow)}
+.ghost.g1{transform:rotate(3deg) translateY(10px);background:#FFF3E3}
+.ghost.g2{transform:rotate(-2.5deg) translateY(6px);background:#FFF7EE}
+.swipe{position:absolute;inset:0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;z-index:2}
+.swipe.dragging{cursor:grabbing}
+.swipe.anim{transition:transform .32s cubic-bezier(.2,.8,.3,1.1)}
+.swipe.enter{animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.88) translateY(14px);opacity:.4}to{transform:none;opacity:1}}
+.flipper{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
+.flipper.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;background:var(--paper);
+  box-shadow:0 8px 0 rgba(91,74,66,.09),0 18px 36px rgba(91,74,66,.14);padding:34px 24px 26px;display:flex;flex-direction:column;overflow:hidden;
+  border:3px solid #fff}
+.face::after{content:'';position:absolute;inset:9px;border:2px dashed var(--line);border-radius:19px;pointer-events:none}
+.face.back{transform:rotateY(180deg);background:#FFFDF4}
+.face .corner{position:absolute;font-size:1.5rem;opacity:.9}
+.face .c1{top:16px;left:18px} .face .c2{bottom:14px;right:18px}
+.face .tag{position:absolute;top:18px;right:20px;font-size:.78rem;padding:4px 10px;border-radius:12px;background:var(--cream);color:var(--ink-soft)}
+.face .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:0}
+.ref-big{font-family:'Jua';font-size:2.1rem;line-height:1.3;word-break:keep-all}
+.ref-book{font-family:'Jua';font-size:1.25rem;color:var(--ink-soft)}
+.tap-tip{font-size:.85rem;color:var(--ink-soft);margin-top:8px}
+.verse{font-size:1.32rem;line-height:1.85;word-break:keep-all;text-align:center;overflow:auto;max-height:100%;padding:4px 6px;touch-action:pan-y}
+.verse.l2{font-size:1.18rem} .verse.l3{font-size:1.05rem;line-height:1.75} .verse.l4{font-size:.95rem;line-height:1.7;text-align:left}
+.back-ref{font-family:'Jua';color:var(--mint-d);font-size:1rem;margin-top:10px;text-align:center}
+.hint-btn{margin-top:14px;padding:9px 16px;border-radius:16px;background:var(--butter);font-family:'Jua';font-size:.98rem}
+.hint-bubble{margin-top:14px;background:var(--butter);border-radius:16px;padding:10px 18px;font-size:1.15rem;position:relative;animation:pop .3s}
+.hint-bubble b{font-family:'Jua';font-weight:400;font-size:1.6rem;color:var(--ink);margin-right:2px}
+.stamp{position:absolute;top:44px;padding:8px 14px;border:4px solid;border-radius:14px;font-family:'Jua';font-size:1.5rem;opacity:0;z-index:3;pointer-events:none;background:rgba(255,255,255,.75)}
+.stamp.yes{left:22px;color:var(--mint-d);transform:rotate(-14deg)}
+.stamp.no{right:22px;color:var(--pink-d);transform:rotate(12deg)}
+.actions{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.actions .flipb{width:64px;height:64px;border-radius:50%;background:var(--paper);box-shadow:var(--shadow);font-size:1.5rem}
+.actions .btn{padding:15px 6px}
+.kbd-tip{text-align:center;font-size:.78rem;color:var(--ink-soft);margin-top:12px}
+@media (hover:none){.kbd-tip{display:none}}
+
+/* ---------- 결과 ---------- */
+.result{text-align:center;padding-top:10px}
+.result .hero{font-size:4rem;animation:bounce 1.2s infinite ease-in-out;display:inline-block}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.result h2{font-family:'Jua';font-weight:400;font-size:1.7rem;margin:6px 0 4px}
+.score{display:flex;gap:12px;margin:20px 0}
+.score div{flex:1;border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.score b{font-family:'Jua';font-weight:400;font-size:2.1rem;display:block}
+.result .list{text-align:left}
+
+/* ---------- 모달 / 토스트 ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(91,74,66,.35);display:grid;place-items:center;z-index:50;padding:20px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--paper);border-radius:24px;padding:22px;width:100%;max-width:380px;box-shadow:0 20px 50px rgba(0,0,0,.2);animation:pop .3s}
+.modal h3{font-family:'Jua';font-weight:400;margin:0 0 8px;font-size:1.3rem}
+.modal p{margin:0 0 14px;line-height:1.6}
+.modal input[type=text]{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--cream);color:var(--ink);outline:none;margin-bottom:14px}
+.modal input[type=text]:focus{border-color:var(--butter-d)}
+.modal .row .btn{flex:1}
+.emo-pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.emo-pick button{width:42px;height:42px;border-radius:12px;background:var(--cream);font-size:1.3rem}
+.emo-pick button.on{background:var(--butter);outline:2px solid var(--butter-d)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:20px;z-index:60;font-size:.95rem;animation:toast 1.8s forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.loading{display:grid;place-items:center;min-height:70vh;text-align:center}
+.loading .sheep{font-size:3.4rem;animation:bounce 1s infinite}
+.confetti{position:fixed;top:-20px;z-index:40;pointer-events:none;font-size:1.3rem;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.foot{text-align:center;font-size:.75rem;color:var(--ink-soft);margin-top:24px;line-height:1.6}
+</style>
+</head>
+<body>
+<div id="app"><div class="loading"><div><div class="sheep">🐑</div><p class="jua">말씀을 펼치는 중이에요…</p></div></div></div>
+
+<script>
+'use strict';
+/* ================= 성경 목록 ================= */
+const BOOKS = [
+ ['창세기','창'],['출애굽기','출'],['레위기','레'],['민수기','민'],['신명기','신'],['여호수아','수'],['사사기','삿'],['룻기','룻'],
+ ['사무엘상','삼상'],['사무엘하','삼하'],['열왕기상','왕상'],['열왕기하','왕하'],['역대상','대상'],['역대하','대하'],['에스라','스'],['느헤미야','느'],
+ ['에스더','에'],['욥기','욥'],['시편','시'],['잠언','잠'],['전도서','전'],['아가','아'],['이사야','사'],['예레미야','렘'],['예레미야애가','애'],
+ ['에스겔','겔'],['다니엘','단'],['호세아','호'],['요엘','욜'],['아모스','암'],['오바댜','옵'],['요나','욘'],['미가','미'],['나훔','나'],
+ ['하박국','합'],['스바냐','습'],['학개','학'],['스가랴','슥'],['말라기','말'],
+ ['마태복음','마'],['마가복음','막'],['누가복음','눅'],['요한복음','요'],['사도행전','행'],['로마서','롬'],['고린도전서','고전'],['고린도후서','고후'],
+ ['갈라디아서','갈'],['에베소서','엡'],['빌립보서','빌'],['골로새서','골'],['데살로니가전서','살전'],['데살로니가후서','살후'],['디모데전서','딤전'],
+ ['디모데후서','딤후'],['디도서','딛'],['빌레몬서','몬'],['히브리서','히'],['야고보서','약'],['베드로전서','벧전'],['베드로후서','벧후'],
+ ['요한일서','요일'],['요한이서','요이'],['요한삼서','요삼'],['유다서','유'],['요한계시록','계']
+];
+/* 추천 구절 세트: [책번호(1~66), 장, 시작절, 끝절] */
+const SETS = [
+  {name:'구원의 확신', emo:'🕊️', color:'var(--sky)', refs:[[43,3,16],[45,3,23],[45,6,23],[49,2,8,9],[43,1,12],[62,5,11,12],[45,10,9,10]]},
+  {name:'평안과 위로', emo:'☁️', color:'var(--lav)', refs:[[50,4,6,7],[23,41,10],[40,11,28],[19,23,1],[20,3,5,6],[60,5,7],[45,8,28]]},
+  {name:'사랑', emo:'💗', color:'var(--pink)', refs:[[46,13,4,7],[62,4,10],[43,13,34],[45,5,8],[62,4,18]]},
+  {name:'말씀과 기도', emo:'📖', color:'var(--butter)', refs:[[19,119,105],[55,3,16,17],[6,1,8],[52,5,16,18],[24,33,3],[40,6,33]]},
+];
+const EMOJIS = ['🌱','🐑','🌷','⭐','🍀','🕊️','🌈','☁️','🍓','🌻','🐣','💌'];
+const TINTS = ['var(--mint)','var(--pink)','var(--butter)','var(--sky)','var(--lav)'];
+const INTERVALS = [1,3,7,14,30,60]; // 외웠어요 → 다음 복습까지 날짜
+
+/* ================= 도우미 ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => dstr(new Date());
+const addDays = (s, n) => { const [y,m,d] = s.split('-').map(Number); return dstr(new Date(y, m-1, d+n)); };
+const shortDate = s => { const [,m,d] = s.split('-').map(Number); return `${m}/${d}`; };
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function refLabel(r, short){ const b = BOOKS[r.b-1][short?1:0]; return `${b} ${r.c}:${r.v1}${r.v2 && r.v2!==r.v1 ? '~'+r.v2 : ''}`; }
+
+/* ================= 성경 본문 ================= */
+/* 본문은 이 앱에 들어 있지 않고, 개역개정을 공개 중인 사이트에서 불러와요.
+   불러온 파일은 휴대폰에 저장(sw.js)돼서 다음부터는 인터넷 없이도 열려요. */
+const BIBLE_URL = 'https://krgpt.github.io/bible/data/kor.js';
+let BIBLE = null, bibleState = 'loading';
+async function loadBible(){
+  const r = await fetch(BIBLE_URL, {mode:'cors'});
+  if (!r.ok) throw new Error('http ' + r.status);
+  const s = await r.text();
+  const k = JSON.parse(s.slice(s.indexOf('={') + 1, s.lastIndexOf('}') + 1)); // 스크립트로 실행하지 않고 데이터만 읽어요
+  if (!k || !Array.isArray(k.b) || k.b.length !== 66) throw new Error('format');
+  BIBLE = k.b.map(b => b.ch);
+}
+function startBible(){
+  bibleState = 'loading'; if (view.name === 'pick') render();
+  loadBible().then(() => { bibleState = 'ok'; }).catch(() => { bibleState = 'fail'; })
+    .finally(() => { if (view.name === 'pick') render(); });
+}
+const chapterCount = b => BIBLE[b-1].length;
+const verseCount = (b,c) => BIBLE[b-1][c-1].length;
+const verseText = (b,c,v) => BIBLE[b-1][c-1][v-1];
+/* 구절 묶음 → [[절번호, 본문], ...] (없는 절은 뺌) */
+function passage(b,c,v1,v2){
+  const out = [];
+  for (let v=v1; v<=(v2||v1); v++){ const t = verseText(b,c,v); if (t) out.push([v,t]); }
+  return out;
+}
+
+/* ================= 저장 ================= */
+const KEY = 'malsseum-card-v1';
+let S;
+function defaultState(){ return {v:1, decks:[], stamps:{}, settings:{reverse:false, shuffle:true}}; }
+function load(){
+  try { S = JSON.parse(localStorage.getItem(KEY)) || defaultState(); } catch(e){ S = defaultState(); }
+  S.decks ||= []; S.stamps ||= {}; S.settings ||= {reverse:false, shuffle:true};
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('저장 공간이 부족해요 😢'); } }
+const findDeck = id => S.decks.find(d => d.id === id);
+const isDue = c => c.st === 'known' && c.due && c.due <= today();
+function allDue(){ const r=[]; S.decks.forEach(d => d.cards.forEach(c => { if (isDue(c)) r.push({d:d.id, c:c.id}); })); return r; }
+
+/* ================= 화면 이동 ================= */
+let view = {name:'home'};
+function go(v){ view = v; render(); window.scrollTo(0,0); }
+function render(){
+  const app = $('#app');
+  const f = {home:renderHome, deck:renderDeck, pick:renderPick, study:renderStudy, result:renderResult}[view.name];
+  app.innerHTML = f();
+  (afterRender[view.name]||(()=>{}))();
+}
+const afterRender = {};
+
+/* ================= 홈 ================= */
+let calMonth = null;
+function renderHome(){
+  const due = allDue();
+  const decks = S.decks.map(d => {
+    const known = d.cards.filter(c => c.st==='known').length, n = d.cards.length;
+    const dueN = d.cards.filter(isDue).length;
+    return `<button class="deck" data-act="open" data-id="${d.id}">
+      <span class="emo" style="background:${d.tint}">${d.emo}</span>
+      <span class="grow" style="min-width:0">
+        <span class="name">${esc(d.name)}</span>
+        <span class="small muted" style="display:block">외움 ${known} / 전체 ${n}${dueN?` · <span style="color:#C9962A">복습 ${dueN}</span>`:''}</span>
+        <span class="bar" style="display:block"><i style="width:${n?known/n*100:0}%"></i></span>
+      </span>
+      <span class="muted">›</span>
+    </button>`;
+  }).join('');
+  return `
+  <div class="topbar"><h1>🐑 말씀 암송 카드</h1><button class="icon-btn" data-act="settings" title="설정">⚙️</button></div>
+  ${due.length ? `<div class="review-box"><div class="grow"><div class="jua">오늘 복습할 카드</div><div class="small">외웠던 말씀, 아직 기억나는지 확인해 봐요</div></div><div class="num">${due.length}</div><button class="btn mint" data-act="review">복습</button></div>` : ''}
+  <div class="panel"><span class="tape"></span>
+    <div class="panel-title" style="margin-top:4px">📒 나의 암송함</div>
+    ${decks || `<div class="empty"><span class="big">🌱</span>아직 암송 묶음이 없어요.<br>첫 묶음을 만들어 볼까요?</div>`}
+    <button class="btn butter block" data-act="new-deck" style="margin-top:6px">+ 새 묶음 만들기</button>
+  </div>
+  <div class="panel"><span class="tape mint"></span>${calendarHTML()}</div>
+  <div class="foot">성경 본문: 개역개정판 © 대한성서공회<br>본문 불러오기: krgpt.github.io/bible · 개인 암송용</div>`;
+}
+function streaks(){
+  const st = S.stamps; let cur = 0, d = today();
+  if (!st[d]) d = addDays(d,-1);
+  while (st[d]) { cur++; d = addDays(d,-1); }
+  return {cur, total:Object.keys(st).length};
+}
+function calendarHTML(){
+  const now = new Date();
+  if (!calMonth) calMonth = {y:now.getFullYear(), m:now.getMonth()};
+  const {y,m} = calMonth;
+  const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+  const stampEmo = ['🌷','🐑','⭐','🍀','🌼','💗'];
+  let cells = ['일','월','화','수','목','금','토'].map(x => `<div class="dow">${x}</div>`).join('');
+  for (let i=0;i<first;i++) cells += `<div class="d out"></div>`;
+  for (let d=1; d<=days; d++){
+    const k = `${y}-${pad(m+1)}-${pad(d)}`, on = S.stamps[k];
+    cells += `<div class="d ${on?'on':''} ${k===today()?'today':''}">${on?`<span>${stampEmo[d%stampEmo.length]}</span>`:d}</div>`;
+  }
+  const s = streaks();
+  return `<div class="panel-title" style="margin-top:4px">💮 암송 도장판</div>
+    <div class="cal-head"><button class="icon-btn" data-act="cal" data-d="-1">‹</button><div class="t">${y}년 ${m+1}월</div><button class="icon-btn" data-act="cal" data-d="1">›</button></div>
+    <div class="cal">${cells}</div>
+    <div class="streak"><div><b>${s.cur}일</b><span class="small muted">연속 암송</span></div><div><b>${s.total}개</b><span class="small muted">모은 도장</span></div></div>`;
+}
+
+/* ================= 묶음 상세 ================= */
+function statusBadge(c){
+  if (c.st === 'known') return isDue(c) ? `<span class="badge due">오늘 복습</span>` : `<span class="badge known">외움 · ${shortDate(c.due)} 복습</span>`;
+  if (c.st === 'learn') return `<span class="badge learn">연습 중</span>`;
+  return `<span class="badge new">새 카드</span>`;
+}
+function renderDeck(){
+  const d = findDeck(view.id); if (!d) { view={name:'home'}; return renderHome(); }
+  const n = d.cards.length, known = d.cards.filter(c=>c.st==='known').length, notYet = n-known;
+  const rows = d.cards.map(c => `<div class="card-row">
+      <div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div>
+      ${statusBadge(c)}<button class="x-btn" data-act="del-card" data-id="${c.id}" title="카드 빼기">✕</button></div>`).join('');
+  return `
+  <div class="topbar"><button class="icon-btn" data-act="home">‹</button><h2>${d.emo} ${esc(d.name)}</h2><button class="icon-btn" data-act="deck-menu">✏️</button></div>
+  <div class="stats">
+    <div style="background:var(--sky)"><b>${n}</b><span class="small">전체</span></div>
+    <div style="background:var(--mint)"><b>${known}</b><span class="small">외웠어요</span></div>
+    <div style="background:var(--pink)"><b>${notYet}</b><span class="small">아직이에요</span></div>
+  </div>
+  <div class="row" style="margin-bottom:16px">
+    <button class="btn mint grow" data-act="study-all" ${n?'':'disabled'}>🃏 전체 외우기</button>
+    <button class="btn pink grow" data-act="study-left" ${notYet?'':'disabled'}>🔁 못 외운 ${notYet}장</button>
+  </div>
+  <div class="panel"><span class="tape butter"></span>
+    <div class="row" style="margin:4px 0 6px"><div class="panel-title grow" style="margin:0">🃏 카드 ${n}장</div><button class="btn sky" style="padding:9px 14px" data-act="add">+ 구절 담기</button></div>
+    ${rows || `<div class="empty"><span class="big">📖</span>아직 카드가 없어요.<br>‘구절 담기’로 외울 말씀을 골라 주세요.</div>`}
+  </div>`;
+}
+
+/* ================= 구절 고르기 ================= */
+let pick = null; // {tab, b, c, v1, v2}
+function renderPick(){
+  const d = findDeck(view.id);
+  if (!BIBLE) return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기</h2></div>
+    <div class="panel"><div class="empty">${bibleState === 'fail'
+      ? `<span class="big">😢</span>성경 본문을 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 시도해 주세요.<br><br><button class="btn butter" data-act="bible-retry">다시 불러오기</button>`
+      : `<span class="big" style="animation:bounce 1s infinite;display:inline-block">🐑</span>말씀을 펼치는 중이에요…<br><span class="small">처음 한 번만 조금 걸려요</span>`}</div></div>`;
+  const tabs = `<div class="tabs"><button class="${pick.tab==='direct'?'on':''}" data-act="tab" data-t="direct">✍️ 직접 고르기</button><button class="${pick.tab==='sets'?'on':''}" data-act="tab" data-t="sets">🎁 추천 구절</button></div>`;
+  const body = pick.tab === 'direct' ? pickDirect(d) : pickSets(d);
+  return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기</h2><span class="badge known" style="font-size:.85rem">${d.cards.length}장</span></div>
+  ${tabs}${body}
+  <div class="sticky-bottom"><button class="btn butter block" data-act="back-deck">다 담았어요 ✓</button></div>`;
+}
+function pickDirect(d){
+  const p = pick;
+  const crumbs = `<div class="crumbs">
+    <button class="${!p.b?'cur':''}" data-act="crumb" data-l="0">${p.b?BOOKS[p.b-1][0]:'책 고르기'}</button>
+    ${p.b?`<button class="${p.b&&!p.c?'cur':''}" data-act="crumb" data-l="1">${p.c?p.c+'장':'장 고르기'}</button>`:''}
+    ${p.c?`<button class="cur">절 고르기</button>`:''}</div>`;
+  let inner = '';
+  if (!p.b){
+    const btn = (x,i) => `<button data-act="book" data-b="${i+1}">${x[0]}</button>`;
+    inner = `<div class="sub-h" style="margin-top:0">구약</div><div class="grid books">${BOOKS.slice(0,39).map(btn).join('')}</div>
+             <div class="sub-h">신약</div><div class="grid books">${BOOKS.slice(39).map((x,i)=>btn(x,i+39)).join('')}</div>`;
+  } else if (!p.c){
+    inner = `<div class="grid nums">${Array.from({length:chapterCount(p.b)},(_,i)=>`<button data-act="chap" data-c="${i+1}">${i+1}</button>`).join('')}</div>`;
+  } else {
+    const vc = verseCount(p.b,p.c);
+    const lo = p.v1, hi = p.v2 || p.v1;
+    inner = `<div class="small muted" style="margin-bottom:8px">${p.v1 ? (p.v2 ? '범위를 다시 고르려면 절을 눌러 주세요' : '여러 절을 외우려면 끝 절을 한 번 더 눌러 주세요') : '외우고 싶은 절을 눌러 주세요'}</div>
+      <div class="grid nums">${Array.from({length:vc},(_,i)=>{const v=i+1, none=!verseText(p.b,p.c,v);
+        const cls = lo && v===lo || hi && v===hi ? 'sel' : (lo && v>lo && v<hi ? 'mid' : '');
+        return `<button class="${cls} ${none?'none':''}" data-act="verse" data-v="${v}">${v}</button>`;}).join('')}</div>`;
+    if (p.v1){
+      const ps = passage(p.b,p.c,lo,hi);
+      const r = {b:p.b,c:p.c,v1:lo,v2:hi};
+      const dup = d.cards.some(c => c.b===r.b && c.c===r.c && c.v1===r.v1 && c.v2===r.v2);
+      inner += `<div class="preview"><div class="pref">${esc(refLabel(r))}</div>${ps.length ? ps.map(([v,t])=>(ps.length>1?`<sup>${v}</sup>`:'')+esc(t)).join(' ') : '<span class="muted">이 절은 개역개정에 본문이 없어요 (사본 차이로 빠진 절)</span>'}</div>
+        <button class="btn mint block" style="margin-top:12px" data-act="add-ref" ${ps.length&&!dup?'':'disabled'}>${dup?'이미 담은 구절이에요':'🧺 카드에 담기'}</button>`;
+    }
+  }
+  return `<div class="panel">${crumbs}${inner}</div>`;
+}
+function pickSets(d){
+  return SETS.map((s,si) => {
+    const items = s.refs.map(([b,c,v1,v2],ri) => {
+      const r = {b,c,v1,v2:v2||v1};
+      const have = d.cards.some(x => x.b===b && x.c===c && x.v1===r.v1 && x.v2===r.v2);
+      const t = passage(b,c,r.v1,r.v2).map(x=>x[1]).join(' ');
+      return `<div class="set-item"><div class="grow" style="min-width:0"><div class="jua">${esc(refLabel(r))}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</div></div>
+        <button class="add-mini ${have?'done':''}" data-act="set-one" data-s="${si}" data-r="${ri}" ${have?'disabled':''}>${have?'✓':'+'}</button></div>`;
+    }).join('');
+    return `<div class="panel set"><div class="row" style="margin-bottom:4px"><span class="emo" style="background:${s.color};width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:1.2rem">${s.emo}</span>
+      <div class="panel-title grow" style="margin:0">${s.name}</div><button class="btn mint" style="padding:8px 12px;font-size:.92rem" data-act="set-all" data-s="${si}">모두 담기</button></div>${items}</div>`;
+  }).join('');
+}
+function addCard(d, r){
+  if (d.cards.some(c => c.b===r.b && c.c===r.c && c.v1===r.v1 && c.v2===r.v2)) return false;
+  const ps = passage(r.b,r.c,r.v1,r.v2); if (!ps.length) return false;
+  d.cards.push({id:uid(), b:r.b, c:r.c, v1:r.v1, v2:r.v2, t:ps.map(x=>x[1]).join(' '), vs:ps.length>1?ps:null, st:'new', lv:0, due:null});
+  return true;
+}
+
+/* ================= 외우기 ================= */
+let ses = null; // {queue:[{d,c}], i, flipped, hint, results:[{k,ok}], undo:[], from}
+function startStudy(items, from){
+  if (!items.length) return;
+  ses = {queue: S.settings.shuffle ? shuffle(items) : items, i:0, flipped:false, hint:false, results:[], undo:[], from};
+  go({name:'study'});
+}
+function curCard(){ const q = ses.queue[ses.i]; if (!q) return null; const d = findDeck(q.d); return d && d.cards.find(c=>c.id===q.c); }
+function verseClass(t){ const n = t.length; return n<70?'':n<140?'l2':n<240?'l3':'l4'; }
+function verseHTML(c){ return c.vs ? c.vs.map(([v,t])=>`<sup>${v}</sup>${esc(t)}`).join(' ') : esc(c.t); }
+function renderStudy(){
+  const c = curCard(); if (!c) return renderResult();
+  const total = ses.queue.length, rev = S.settings.reverse;
+  const deck = findDeck(ses.queue[ses.i].d);
+  const label = refLabel(c);
+  const book = BOOKS[c.b-1][0], cv = `${c.c}:${c.v1}${c.v2!==c.v1?'~'+c.v2:''}`;
+  const refFace = `<div class="center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div>
+      ${!rev ? (ses.hint ? `<div class="hint-bubble">💡 <b>${esc(c.t.trim()[0])}</b>…로 시작해요</div>` : `<button class="hint-btn" data-act="hint">💡 첫 글자 힌트</button>`) : ''}
+      <div class="tap-tip">카드를 톡 누르면 뒤집혀요</div></div>`;
+  const verseFace = `<div class="center"><div class="verse ${verseClass(c.t)}">${verseHTML(c)}</div></div>`;
+  const front = rev ? verseFace : refFace;
+  const back = rev ? `<div class="center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div></div>`
+                   : `${verseFace}<div class="back-ref">${esc(label)}</div>`;
+  return `<div class="study">
+    <div class="topbar" style="margin-bottom:10px"><button class="icon-btn" data-act="quit">✕</button>
+      <div class="progress-dots grow" style="margin:0"><div class="bar"><i style="width:${ses.i/total*100}%"></i></div><div class="counter">${ses.i+1} / ${total}</div></div>
+      <button class="icon-btn" data-act="undo" ${ses.undo.length?'':'disabled style="opacity:.4"'} title="되돌리기">↶</button></div>
+    <div class="toggles">
+      <button class="chip ${rev?'on':''}" data-act="t-rev">🔄 앞뒤 바꾸기</button>
+      <button class="chip ${S.settings.shuffle?'on':''}" data-act="t-shuf">🔀 섞기</button>
+      <span class="chip" style="box-shadow:none;background:none;color:var(--ink-soft)">${deck?deck.emo+' '+esc(deck.name):''}</span>
+    </div>
+    <div class="hints-lr"><span>← 아직이에요</span><span>외웠어요 →</span></div>
+    <div class="stage">
+      <div class="ghost g1"></div><div class="ghost g2"></div>
+      <div class="swipe enter" id="swipe">
+        <div class="stamp yes" id="st-yes">외웠어요!</div><div class="stamp no" id="st-no">한 번 더!</div>
+        <div class="flipper ${ses.flipped?'flipped':''}" id="flipper">
+          <div class="face front"><span class="corner c1">${deck?deck.emo:'🌱'}</span><span class="tag">${rev?'본문':'장절'}</span>${front}<span class="corner c2">🌼</span></div>
+          <div class="face back"><span class="corner c1">✨</span><span class="tag">${rev?'장절':'본문'}</span>${back}<span class="corner c2">🐑</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn pink" data-act="no">← 아직</button>
+      <button class="flipb" data-act="flip" title="뒤집기">🔄</button>
+      <button class="btn mint" data-act="yes">외웠어요 →</button>
+    </div>
+    <div class="kbd-tip">키보드: Space 뒤집기 · ← 아직 · → 외웠어요 · H 힌트 · Z 되돌리기</div>
+  </div>`;
+}
+afterRender.study = function(){
+  const sw = $('#swipe'); if (!sw) return;
+  let sx=0, sy=0, dx=0, drag=false, down=false, moved=false, pid=null;
+  const yes = $('#st-yes'), no = $('#st-no');
+  const setT = x => { sw.style.transform = `translateX(${x}px) rotate(${x/18}deg)`; yes.style.opacity = Math.max(0, Math.min(1, x/110)); no.style.opacity = Math.max(0, Math.min(1, -x/110)); };
+  sw.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; pid = e.pointerId;
+    sw.classList.remove('anim','enter');
+  });
+  sw.addEventListener('pointermove', e => {
+    if (!down || e.pointerId!==pid) return;
+    const mx = e.clientX - sx, my = e.clientY - sy;
+    if (Math.abs(mx) > 6 || Math.abs(my) > 6) moved = true;
+    if (!drag && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) { drag = true; sw.classList.add('dragging'); try{ sw.setPointerCapture(pid); }catch(_){} }
+    if (drag) { dx = mx; setT(dx); e.preventDefault(); }
+  });
+  const end = e => {
+    if (!down || (e && e.pointerId!==pid)) return;
+    down = false; sw.classList.remove('dragging');
+    if (drag) {
+      if (Math.abs(dx) > 100) judge(dx > 0);
+      else { sw.classList.add('anim'); setT(0); }
+    } else if (!moved && e && e.type==='pointerup') flip();
+    drag = false;
+  };
+  sw.addEventListener('pointerup', end);
+  sw.addEventListener('pointercancel', e => { if (drag) { down=false; drag=false; sw.classList.add('anim'); setT(0); } else down=false; });
+};
+function flip(){ if (!ses) return; ses.flipped = !ses.flipped; const f = $('#flipper'); if (f) f.classList.toggle('flipped', ses.flipped); }
+let judging = false;
+function judge(ok){
+  if (!ses || judging) return;
+  const c = curCard(); if (!c) return;
+  judging = true;
+  const sw = $('#swipe');
+  if (sw){
+    sw.classList.remove('enter'); sw.classList.add('anim');
+    $(ok?'#st-yes':'#st-no').style.opacity = 1;
+    const W = Math.max(window.innerWidth, 600) * (ok?1:-1);
+    sw.style.transform = `translateX(${W}px) rotate(${ok?24:-24}deg)`;
+  }
+  ses.undo.push({i:ses.i, prev:{st:c.st, lv:c.lv, due:c.due}, stampPrev: S.stamps[today()]});
+  if (ok){ c.lv = Math.min((c.lv||0)+1, INTERVALS.length); c.st = 'known'; c.due = addDays(today(), INTERVALS[c.lv-1]); }
+  else { c.st = 'learn'; c.lv = 0; c.due = null; }
+  S.stamps[today()] = (S.stamps[today()]||0) + 1;
+  ses.results.push({d:ses.queue[ses.i].d, c:c.id, ok});
+  save();
+  setTimeout(() => {
+    judging = false;
+    ses.i++; ses.flipped = false; ses.hint = false;
+    if (ses.i >= ses.queue.length) { go({name:'result'}); confetti(); }
+    else render();
+  }, sw ? 260 : 0);
+}
+function undo(){
+  if (!ses || !ses.undo.length || judging) return;
+  const u = ses.undo.pop(); ses.i = u.i; ses.results.pop();
+  const c = curCard(); Object.assign(c, u.prev);
+  if (u.stampPrev) S.stamps[today()] = u.stampPrev; else delete S.stamps[today()];
+  ses.flipped = false; ses.hint = false; save(); render();
+}
+
+/* ================= 결과 ================= */
+function renderResult(){
+  if (!ses) { view={name:'home'}; return renderHome(); }
+  const ok = ses.results.filter(r=>r.ok).length, no = ses.results.length - ok, total = ses.results.length;
+  const missed = ses.results.filter(r=>!r.ok).map(r => { const d = findDeck(r.d); return d && d.cards.find(c=>c.id===r.c); }).filter(Boolean);
+  const msg = total && ok===total ? ['🏆','모두 외웠어요!','정말 대단해요. 오늘 도장 꾹!'] : ok >= no ? ['🎉','참 잘했어요!','조금만 더 하면 다 외울 수 있어요'] : ['🌱','오늘도 한 걸음!','말씀은 천천히 자라요. 다시 한 번 해 볼까요?'];
+  return `<div class="result">
+    <div class="hero">${msg[0]}</div><h2>${msg[1]}</h2><div class="muted">${msg[2]}</div>
+    <div class="score"><div style="background:var(--mint)"><b>${ok}</b>외웠어요</div><div style="background:var(--pink)"><b>${no}</b>아직이에요</div></div>
+    ${missed.length ? `<div class="panel list"><span class="tape"></span><div class="panel-title" style="margin-top:4px">🔁 다시 볼 구절</div>${missed.map(c=>`<div class="card-row"><div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div></div>`).join('')}</div>`:''}
+    ${missed.length ? `<button class="btn pink block" data-act="retry-missed" style="margin-bottom:10px">🔁 못 외운 ${missed.length}장만 다시</button>` : ''}
+    <div class="row"><button class="btn sky grow" data-act="retry-all">처음부터 다시</button><button class="btn butter grow" data-act="finish">${ses.from?'묶음으로':'홈으로'}</button></div>
+  </div>`;
+}
+function confetti(){
+  const items = ['🌸','⭐','💗','🍀','✨','🌼','🐑'];
+  for (let i=0;i<26;i++){
+    const s = document.createElement('div'); s.className='confetti'; s.textContent = items[i%items.length];
+    s.style.left = Math.random()*100+'vw'; s.style.animationDuration = (1.8+Math.random()*1.6)+'s'; s.style.animationDelay = Math.random()*.5+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(), 4200);
+  }
+}
+
+/* ================= 모달 ================= */
+function modal({title, text='', input=null, emoji=null, ok='확인', okClass='mint', cancel='취소', extra=''}){
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.className='modal-bg';
+    let emo = emoji;
+    bg.innerHTML = `<div class="modal"><h3>${title}</h3>${text?`<p>${text}</p>`:''}
+      ${emoji!==null?`<div class="emo-pick">${EMOJIS.map(e=>`<button data-e="${e}" class="${e===emoji?'on':''}">${e}</button>`).join('')}</div>`:''}
+      ${input!==null?`<input type="text" maxlength="24" value="${esc(input)}" placeholder="예: 이번 주 암송">`:''}
+      ${extra}
+      <div class="row">${cancel?`<button class="btn" data-m="no">${cancel}</button>`:''}${ok?`<button class="btn ${okClass}" data-m="ok">${ok}</button>`:''}</div></div>`;
+    document.body.appendChild(bg);
+    const inp = bg.querySelector('input[type=text]'); if (inp) setTimeout(()=>{inp.focus(); inp.select();}, 50);
+    const close = v => { bg.remove(); res(v); };
+    bg.addEventListener('click', e => {
+      if (e.target === bg) return close(null);
+      const eb = e.target.closest('[data-e]');
+      if (eb){ emo = eb.dataset.e; bg.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on', b===eb)); return; }
+      const m = e.target.closest('[data-m]'); if (!m) return;
+      if (m.dataset.m === 'no') return close(null);
+      if (inp && !inp.value.trim()) { inp.focus(); return; }
+      close({value: inp ? inp.value.trim() : true, emoji: emo, el: bg});
+    });
+    if (inp) inp.addEventListener('keydown', e => { if (e.key==='Enter') bg.querySelector('[data-m=ok]').click(); });
+  });
+}
+function toast(msg){ document.querySelectorAll('.toast').forEach(t=>t.remove()); const t = document.createElement('div'); t.className='toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 1900); }
+
+/* ================= 백업 ================= */
+async function exportData(){
+  const json = JSON.stringify({app:'malsseum-card', saved:new Date().toISOString(), data:S}, null, 1);
+  const name = `bible-cards-backup-${today()}.json`;
+  // 휴대폰에서는 공유 창으로 파일 앱·드라이브·카톡 등에 저장
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && navigator.canShare) {
+    try {
+      const file = new File([json], name, {type:'application/json'});
+      if (navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:'암송 카드 백업'}); toast('백업 파일을 보냈어요 💾'); return; }
+    } catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('백업 파일을 저장했어요 💾');
+}
+function importData(){
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text()); const data = j.data || j;
+      if (!Array.isArray(data.decks)) throw 0;
+      const n = data.decks.reduce((a,d)=>a+(d.cards||[]).length,0);
+      const r = await modal({title:'기록 불러오기', text:`묶음 ${data.decks.length}개, 카드 ${n}장이 들어 있어요.<br>지금 기록을 이 백업으로 바꿀까요?`, ok:'바꾸기', okClass:'pink'});
+      if (!r) return;
+      S = data; S.stamps ||= {}; S.settings ||= {reverse:false, shuffle:true}; save(); go({name:'home'}); toast('기록을 불러왔어요 🎉');
+    } catch(e){ toast('백업 파일을 읽을 수 없어요 😢'); }
+  };
+  inp.click();
+}
+
+/* ================= 클릭 처리 ================= */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  switch (a){
+    case 'home': go({name:'home'}); break;
+    case 'open': go({name:'deck', id:b.dataset.id}); break;
+    case 'cal': { calMonth.m += +b.dataset.d; if (calMonth.m<0){calMonth.m=11;calMonth.y--;} if (calMonth.m>11){calMonth.m=0;calMonth.y++;} render(); break; }
+    case 'new-deck': {
+      const r = await modal({title:'새 암송 묶음', text:'묶음 이름과 표시할 그림을 골라 주세요', input:'', emoji:EMOJIS[S.decks.length%EMOJIS.length], ok:'만들기'});
+      if (!r) break;
+      const d = {id:uid(), name:r.value, emo:r.emoji, tint:TINTS[S.decks.length%TINTS.length], cards:[], created:today()};
+      S.decks.push(d); save(); pick = {tab:'direct'}; go({name:'pick', id:d.id}); break;
+    }
+    case 'deck-menu': {
+      const d = findDeck(view.id);
+      const r = await modal({title:'묶음 고치기', input:d.name, emoji:d.emo, ok:'저장', extra:`<button class="btn block" data-del="1" style="margin-bottom:12px;color:var(--pink-d)">🗑️ 이 묶음 지우기</button>`});
+      if (!r) break;
+      d.name = r.value; d.emo = r.emoji; save(); render(); break;
+    }
+    case 'add': pick = {tab:'direct'}; go({name:'pick', id:view.id}); break;
+    case 'bible-retry': startBible(); break;
+    case 'del-card': {
+      const d = findDeck(view.id), c = d.cards.find(x=>x.id===b.dataset.id);
+      const r = await modal({title:'카드 빼기', text:`<b>${esc(refLabel(c))}</b> 카드를 이 묶음에서 뺄까요?`, ok:'빼기', okClass:'pink'});
+      if (!r) break; d.cards = d.cards.filter(x=>x!==c); save(); render(); break;
+    }
+    case 'study-all': { const d = findDeck(view.id); startStudy(d.cards.map(c=>({d:d.id,c:c.id})), d.id); break; }
+    case 'study-left': { const d = findDeck(view.id); startStudy(d.cards.filter(c=>c.st!=='known').map(c=>({d:d.id,c:c.id})), d.id); break; }
+    case 'review': startStudy(allDue(), null); break;
+    case 'settings': {
+      const r = await modal({title:'⚙️ 설정', text:'외운 기록은 이 브라우저에만 저장돼요.<br>휴대폰을 바꾸거나 기록을 지우기 전에 백업해 두세요.', cancel:'닫기', ok:null,
+        extra:`<button class="btn mint block" data-m="ok" data-x="exp" style="margin-bottom:10px">💾 기록 백업하기 (파일로 저장)</button>
+               <button class="btn sky block" data-m="ok" data-x="imp" style="margin-bottom:14px">📂 백업 파일 불러오기</button>`});
+      break;
+    }
+    // 구절 고르기
+    case 'back-deck': go({name:'deck', id:view.id}); break;
+    case 'tab': pick.tab = b.dataset.t; render(); break;
+    case 'crumb': { const l = +b.dataset.l; if (l===0) pick = {tab:'direct'}; else pick = {tab:'direct', b:pick.b}; render(); break; }
+    case 'book': pick.b = +b.dataset.b; pick.c = null; pick.v1 = pick.v2 = null; render(); window.scrollTo(0,0); break;
+    case 'chap': pick.c = +b.dataset.c; pick.v1 = pick.v2 = null; render(); window.scrollTo(0,0); break;
+    case 'verse': {
+      const v = +b.dataset.v;
+      if (!pick.v1 || pick.v2) { pick.v1 = v; pick.v2 = null; }
+      else if (v === pick.v1) { pick.v2 = null; }
+      else { const lo = Math.min(v,pick.v1), hi = Math.max(v,pick.v1); pick.v1 = lo; pick.v2 = hi; }
+      render(); const pv = document.querySelector('.preview'); if (pv) pv.scrollIntoView({block:'nearest', behavior:'smooth'}); break;
+    }
+    case 'add-ref': {
+      const d = findDeck(view.id), r = {b:pick.b, c:pick.c, v1:pick.v1, v2:pick.v2||pick.v1};
+      if (addCard(d, r)) { save(); toast(`🧺 ${refLabel(r)} 담았어요!`); pick.v1 = pick.v2 = null; render(); }
+      break;
+    }
+    case 'set-one': { const d = findDeck(view.id); const [bb,c,v1,v2] = SETS[+b.dataset.s].refs[+b.dataset.r]; const r={b:bb,c,v1,v2:v2||v1}; if (addCard(d,r)) { save(); toast(`🧺 ${refLabel(r)} 담았어요!`); render(); } break; }
+    case 'set-all': { const d = findDeck(view.id); let n=0; SETS[+b.dataset.s].refs.forEach(([bb,c,v1,v2]) => { if (addCard(d,{b:bb,c,v1,v2:v2||v1})) n++; }); save(); toast(n?`🧺 ${n}장 담았어요!`:'이미 모두 담았어요'); render(); break; }
+    // 외우기
+    case 'flip': flip(); break;
+    case 'yes': judge(true); break;
+    case 'no': judge(false); break;
+    case 'hint': ses.hint = true; render(); break;
+    case 'undo': undo(); break;
+    case 't-rev': S.settings.reverse = !S.settings.reverse; save(); ses.flipped = false; ses.hint = false; render(); break;
+    case 't-shuf': {
+      S.settings.shuffle = !S.settings.shuffle; save();
+      const done = ses.queue.slice(0, ses.i), rest = ses.queue.slice(ses.i);
+      ses.queue = done.concat(S.settings.shuffle ? shuffle(rest) : rest.sort((x,y)=>{ const cx=findCardPos(x), cy=findCardPos(y); return cx-cy; }));
+      ses.flipped = false; ses.hint = false; render(); toast(S.settings.shuffle?'🔀 카드를 섞었어요':'순서대로 볼게요'); break;
+    }
+    case 'quit': {
+      if (ses.results.length) { const r = await modal({title:'그만할까요?', text:`지금까지 ${ses.results.length}장을 표시했어요. 표시한 기록은 저장돼요.`, ok:'그만하기', cancel:'계속하기', okClass:'pink'}); if (!r) break; }
+      const from = ses.from; ses = null; go(from ? {name:'deck', id:from} : {name:'home'}); break;
+    }
+    // 결과
+    case 'retry-missed': startStudy(ses.results.filter(r=>!r.ok).map(r=>({d:r.d,c:r.c})), ses.from); break;
+    case 'retry-all': startStudy(ses.queue.slice(), ses.from); break;
+    case 'finish': { const from = ses && ses.from; ses = null; go(from && findDeck(from) ? {name:'deck', id:from} : {name:'home'}); break; }
+  }
+});
+function findCardPos(q){ const di = S.decks.findIndex(d=>d.id===q.d); const d = S.decks[di]; return di*100000 + (d ? d.cards.findIndex(c=>c.id===q.c) : 0); }
+
+/* 설정 창·묶음 창 안의 특수 버튼 (모달이 닫히기 전에 처리) */
+document.addEventListener('click', async e => {
+  const x = e.target.closest('[data-x]');
+  if (x) { if (x.dataset.x === 'exp') exportData(); else importData(); return; }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const bg = del.closest('.modal-bg'); if (bg) bg.remove();
+    const d = findDeck(view.id);
+    const r = await modal({title:'묶음 지우기', text:`<b>${esc(d.name)}</b> 묶음과 카드 ${d.cards.length}장을 모두 지울까요?<br>지운 뒤에는 되돌릴 수 없어요.`, ok:'지우기', okClass:'pink'});
+    if (r) { S.decks = S.decks.filter(z=>z!==d); save(); go({name:'home'}); toast('묶음을 지웠어요'); }
+    else render();
+  }
+}, true);
+
+/* ================= 키보드 ================= */
+document.addEventListener('keydown', e => {
+  if (view.name !== 'study' || document.querySelector('.modal-bg')) return;
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+  else if (e.key === 'ArrowRight') judge(true);
+  else if (e.key === 'ArrowLeft') judge(false);
+  else if (e.key.toLowerCase() === 'h' && !S.settings.reverse) { ses.hint = true; render(); }
+  else if (e.key.toLowerCase() === 'z' || (e.key==='z' && (e.ctrlKey||e.metaKey))) undo();
+});
+
+/* ================= 시작 ================= */
+(async () => {
+  load();
+  render();
+  startBible();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
