@@ -245,22 +245,51 @@ function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math
 function refLabel(r, short){ const b = BOOKS[r.b-1][short?1:0]; return `${b} ${r.c}:${r.v1}${r.v2 && r.v2!==r.v1 ? '~'+r.v2 : ''}`; }
 
 /* ================= 성경 본문 ================= */
-/* 본문은 이 앱에 들어 있지 않고, 개역개정을 공개 중인 사이트에서 불러와요.
-   불러온 파일은 휴대폰에 저장(sw.js)돼서 다음부터는 인터넷 없이도 열려요. */
-const BIBLE_URL = 'https://krgpt.github.io/bible/data/kor.js';
-let BIBLE = null, bibleState = 'loading';
-async function loadBible(){
-  const r = await fetch(BIBLE_URL, {mode:'cors'});
-  if (!r.ok) throw new Error('http ' + r.status);
-  const s = await r.text();
-  const k = JSON.parse(s.slice(s.indexOf('={') + 1, s.lastIndexOf('}') + 1)); // 스크립트로 실행하지 않고 데이터만 읽어요
-  if (!k || !Array.isArray(k.b) || k.b.length !== 66) throw new Error('format');
-  BIBLE = k.b.map(b => b.ch);
-}
+/* 성경 본문은 이 앱 파일에 들어 있지 않아요.
+   처음 한 번 '성경 데이터 파일'을 골라 넣으면 이 기기(IndexedDB)에 저장돼서 계속 쓸 수 있어요. */
+let BIBLE = null, bibleState = 'loading'; // loading | ok | none | fail
+const idb = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('malsseum-card', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => {
+    const t = db.transaction('kv', mode); const q = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+  }));
+  return { get: k => tx('readonly', s => s.get(k)), set: (k, v) => tx('readwrite', s => s.put(v, k)) };
+})();
+function validBible(a){ return Array.isArray(a) && a.length === 66 && a.every(b => Array.isArray(b) && b.length && Array.isArray(b[0])); }
 function startBible(){
-  bibleState = 'loading'; if (view.name === 'pick') render();
-  loadBible().then(() => { bibleState = 'ok'; }).catch(() => { bibleState = 'fail'; })
+  bibleState = 'loading';
+  idb.get('bible').then(a => { if (validBible(a)) { BIBLE = a; bibleState = 'ok'; } else bibleState = 'none'; })
+    .catch(() => { bibleState = 'none'; })
     .finally(() => { if (view.name === 'pick') render(); });
+}
+async function readBibleFile(file){
+  let u8 = new Uint8Array(await file.arrayBuffer());
+  if (u8[0] === 0x1f && u8[1] === 0x8b) { // gzip 압축 파일
+    const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+    u8 = new Uint8Array(await new Response(st).arrayBuffer());
+  }
+  const a = JSON.parse(new TextDecoder().decode(u8));
+  if (!validBible(a)) throw new Error('format');
+  return a;
+}
+function importBible(){
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const a = await readBibleFile(f);
+      BIBLE = a; bibleState = 'ok';
+      try { await idb.set('bible', a); } catch(e){ toast('기기에 저장하지 못했어요. 다음에 다시 넣어야 할 수 있어요'); }
+      render(); toast('📖 성경 66권을 넣었어요!');
+    } catch(e){ toast('성경 데이터 파일이 아니에요 😢'); }
+  };
+  inp.click();
 }
 const chapterCount = b => BIBLE[b-1].length;
 const verseCount = (b,c) => BIBLE[b-1][c-1].length;
@@ -322,7 +351,7 @@ function renderHome(){
     <button class="btn butter block" data-act="new-deck" style="margin-top:6px">+ 새 묶음 만들기</button>
   </div>
   <div class="panel"><span class="tape mint"></span>${calendarHTML()}</div>
-  <div class="foot">성경 본문: 개역개정판 © 대한성서공회<br>본문 불러오기: krgpt.github.io/bible · 개인 암송용</div>`;
+  <div class="foot">성경 본문: 개역개정판 © 대한성서공회<br>개인 암송용으로만 사용해 주세요</div>`;
 }
 function streaks(){
   const st = S.stamps; let cur = 0, d = today();
@@ -383,9 +412,11 @@ let pick = null; // {tab, b, c, v1, v2}
 function renderPick(){
   const d = findDeck(view.id);
   if (!BIBLE) return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기</h2></div>
-    <div class="panel"><div class="empty">${bibleState === 'fail'
-      ? `<span class="big">😢</span>성경 본문을 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 시도해 주세요.<br><br><button class="btn butter" data-act="bible-retry">다시 불러오기</button>`
-      : `<span class="big" style="animation:bounce 1s infinite;display:inline-block">🐑</span>말씀을 펼치는 중이에요…<br><span class="small">처음 한 번만 조금 걸려요</span>`}</div></div>`;
+    <div class="panel"><div class="empty">${bibleState === 'loading'
+      ? `<span class="big" style="animation:bounce 1s infinite;display:inline-block">🐑</span>말씀을 펼치는 중이에요…`
+      : `<span class="big">📖</span><b class="jua" style="font-size:1.15rem;color:var(--ink)">성경 데이터를 넣어 주세요</b><br><br>
+         처음 한 번만 하면 돼요.<br>받아 둔 <b>성경 데이터 파일</b>(krv-bible-data.json.gz)을 골라 주세요.<br>이 기기에 저장돼서 다음부터는 바로 열려요.<br><br>
+         <button class="btn butter" data-act="bible-import">📂 성경 데이터 파일 고르기</button>`}</div></div>`;
   const tabs = `<div class="tabs"><button class="${pick.tab==='direct'?'on':''}" data-act="tab" data-t="direct">✍️ 직접 고르기</button><button class="${pick.tab==='sets'?'on':''}" data-act="tab" data-t="sets">🎁 추천 구절</button></div>`;
   const body = pick.tab === 'direct' ? pickDirect(d) : pickSets(d);
   return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기</h2><span class="badge known" style="font-size:.85rem">${d.cards.length}장</span></div>
@@ -659,7 +690,7 @@ document.addEventListener('click', async e => {
       d.name = r.value; d.emo = r.emoji; save(); render(); break;
     }
     case 'add': pick = {tab:'direct'}; go({name:'pick', id:view.id}); break;
-    case 'bible-retry': startBible(); break;
+    case 'bible-import': importBible(); break;
     case 'del-card': {
       const d = findDeck(view.id), c = d.cards.find(x=>x.id===b.dataset.id);
       const r = await modal({title:'카드 빼기', text:`<b>${esc(refLabel(c))}</b> 카드를 이 묶음에서 뺄까요?`, ok:'빼기', okClass:'pink'});
@@ -671,7 +702,8 @@ document.addEventListener('click', async e => {
     case 'settings': {
       const r = await modal({title:'⚙️ 설정', text:'외운 기록은 이 브라우저에만 저장돼요.<br>휴대폰을 바꾸거나 기록을 지우기 전에 백업해 두세요.', cancel:'닫기', ok:null,
         extra:`<button class="btn mint block" data-m="ok" data-x="exp" style="margin-bottom:10px">💾 기록 백업하기 (파일로 저장)</button>
-               <button class="btn sky block" data-m="ok" data-x="imp" style="margin-bottom:14px">📂 백업 파일 불러오기</button>`});
+               <button class="btn sky block" data-m="ok" data-x="imp" style="margin-bottom:10px">📂 백업 파일 불러오기</button>
+               <button class="btn lav block" data-m="ok" data-x="bib" style="margin-bottom:14px">📖 성경 데이터 파일 ${BIBLE?'다시 ':''}넣기</button>`});
       break;
     }
     // 구절 고르기
@@ -722,7 +754,7 @@ function findCardPos(q){ const di = S.decks.findIndex(d=>d.id===q.d); const d = 
 /* 설정 창·묶음 창 안의 특수 버튼 (모달이 닫히기 전에 처리) */
 document.addEventListener('click', async e => {
   const x = e.target.closest('[data-x]');
-  if (x) { if (x.dataset.x === 'exp') exportData(); else importData(); return; }
+  if (x) { if (x.dataset.x === 'exp') exportData(); else if (x.dataset.x === 'bib') importBible(); else importData(); return; }
   const del = e.target.closest('[data-del]');
   if (del) {
     e.stopPropagation();
