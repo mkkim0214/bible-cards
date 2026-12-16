@@ -1,6 +1,6 @@
 /* 말씀 암송 카드 — 오프라인용 서비스 워커
    앱 파일을 고치면 VERSION 숫자를 올려 주세요. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = 'shell-' + VERSION;
 const DATA = 'fonts-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
@@ -33,7 +33,8 @@ self.addEventListener('fetch', e => {
 
   // 앱 화면: 인터넷이 되면 새 버전, 안 되면 저장해 둔 것
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => {
+    // 브라우저에 저장된 예전 화면 대신 항상 서버에 새 버전을 물어봄
+    e.respondWith(fetch(req.url, {cache:'no-cache', credentials:'same-origin'}).then(r => {
       caches.open(SHELL).then(c => c.put('./index.html', r.clone()));
       return r;
     }).catch(() => caches.match('./index.html')));
