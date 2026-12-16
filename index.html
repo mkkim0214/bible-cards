@@ -278,18 +278,33 @@ async function readBibleFile(file){
   if (!validBible(a)) throw new Error('format');
   return a;
 }
-function importBible(){
-  const inp = document.createElement('input'); inp.type = 'file';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    try {
-      const a = await readBibleFile(f);
-      BIBLE = a; bibleState = 'ok';
-      try { await idb.set('bible', a); } catch(e){ toast('기기에 저장하지 못했어요. 다음에 다시 넣어야 할 수 있어요'); }
-      render(); toast('📖 성경 66권을 넣었어요!');
-    } catch(e){ toast('성경 데이터 파일이 아니에요 😢'); }
-  };
+/* 파일 고르기: 아이폰 Safari는 화면에 붙어 있는 칸이어야 고른 파일을 알려줘요 */
+function pickFile(accept, cb){
+  const inp = document.createElement('input'); inp.type = 'file'; if (accept) inp.accept = accept;
+  inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;width:1px;height:1px';
+  document.body.appendChild(inp);
+  let done = false;
+  const go = () => { if (done) return; const f = inp.files && inp.files[0]; if (!f) return; done = true; inp.remove(); cb(f); };
+  inp.addEventListener('change', go); inp.addEventListener('input', go);
   inp.click();
+  setTimeout(() => { if (!done) inp.remove(); }, 10 * 60 * 1000);
+}
+function importBible(){
+  pickFile('', async f => {
+    toast('📖 성경 데이터를 읽는 중이에요…');
+    let a;
+    try { a = await readBibleFile(f); }
+    catch(e){
+      const noGz = typeof DecompressionStream === 'undefined';
+      await modal({title:'파일을 읽지 못했어요 😢', cancel:null, ok:'확인',
+        text: noGz ? '이 휴대폰에서는 압축 파일(.gz)을 풀 수 없어요.<br>압축하지 않은 <b>krv-bible-data.json</b> 파일을 넣어 주세요.'
+                   : `고른 파일: ${esc(f.name)}<br>성경 데이터 파일(krv-bible-data)이 맞는지 확인해 주세요.<br><span class="small muted">(${esc(e && e.message || e)})</span>`});
+      return;
+    }
+    BIBLE = a; bibleState = 'ok';
+    try { await idb.set('bible', a); } catch(e){ toast('기기에 저장하지 못했어요. 다음에 다시 넣어야 할 수 있어요'); }
+    render(); toast('📖 성경 66권을 넣었어요!');
+  });
 }
 const chapterCount = b => BIBLE[b-1].length;
 const verseCount = (b,c) => BIBLE[b-1][c-1].length;
@@ -654,9 +669,7 @@ async function exportData(){
   toast('백업 파일을 저장했어요 💾');
 }
 function importData(){
-  const inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
+  pickFile('.json,application/json', async f => {
     try {
       const j = JSON.parse(await f.text()); const data = j.data || j;
       if (!Array.isArray(data.decks)) throw 0;
@@ -665,8 +678,7 @@ function importData(){
       if (!r) return;
       S = data; S.stamps ||= {}; S.settings ||= {reverse:false, shuffle:true}; save(); go({name:'home'}); toast('기록을 불러왔어요 🎉');
     } catch(e){ toast('백업 파일을 읽을 수 없어요 😢'); }
-  };
-  inp.click();
+  });
 }
 
 /* ================= 클릭 처리 ================= */
