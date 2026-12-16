@@ -134,12 +134,17 @@ sup{font-size:.68em;color:var(--mint-d);font-family:'Jua';margin:0 2px 0 4px}
 .toggles{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .chip{padding:7px 12px;border-radius:20px;background:var(--paper);box-shadow:0 3px 0 rgba(91,74,66,.07);font-size:.85rem}
 .chip.on{background:var(--lav)}
-.hints-lr{display:flex;justify-content:space-between;font-family:'Jua';font-size:.92rem;color:var(--ink-soft);margin:6px 4px 0}
-.stage{position:relative;flex:1;min-height:400px;margin:10px 0 16px;perspective:1400px}
+.swipe-guide{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 4px}
+.swipe-guide .g{font-family:'Jua';font-size:1rem;padding:9px 13px;border-radius:16px;border:2px dashed currentColor;background:transparent;transition:transform .15s, background .15s;white-space:nowrap;pointer-events:none}
+.swipe-guide .g.no{color:var(--pink-d)} .swipe-guide .g.yes{color:var(--mint-d)}
+.swipe-guide .g.no.hot{background:var(--pink);color:var(--ink);transform:scale(1.08)}
+.swipe-guide .g.yes.hot{background:var(--mint);color:var(--ink);transform:scale(1.08)}
+.swipe-guide .mid{font-size:.8rem;color:var(--ink-soft);text-align:center;line-height:1.4}
+.stage{position:relative;flex:1;min-height:430px;margin:8px 0 14px;perspective:1400px}
 .ghost{position:absolute;inset:14px 10px;border-radius:26px;background:var(--paper);box-shadow:var(--shadow)}
 .ghost.g1{transform:rotate(3deg) translateY(10px);background:#FFF3E3}
 .ghost.g2{transform:rotate(-2.5deg) translateY(6px);background:#FFF7EE}
-.swipe{position:absolute;inset:0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;z-index:2}
+.swipe{position:absolute;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;z-index:2}
 .swipe.dragging{cursor:grabbing}
 .swipe.anim{transition:transform .32s cubic-bezier(.2,.8,.3,1.1)}
 .swipe.enter{animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
@@ -158,8 +163,8 @@ sup{font-size:.68em;color:var(--mint-d);font-family:'Jua';margin:0 2px 0 4px}
 .ref-big{font-family:'Jua';font-size:2.1rem;line-height:1.3;word-break:keep-all}
 .ref-book{font-family:'Jua';font-size:1.25rem;color:var(--ink-soft)}
 .tap-tip{font-size:.85rem;color:var(--ink-soft);margin-top:8px}
-.verse{font-size:1.32rem;line-height:1.85;word-break:keep-all;text-align:center;overflow:auto;max-height:100%;padding:4px 6px;touch-action:pan-y}
-.verse.l2{font-size:1.18rem} .verse.l3{font-size:1.05rem;line-height:1.75} .verse.l4{font-size:.95rem;line-height:1.7;text-align:left}
+.verse{font-size:1.32rem;line-height:1.85;word-break:keep-all;text-align:center;overflow:hidden;max-height:100%;padding:4px 6px}
+.verse.l2{font-size:1.18rem} .verse.l3{font-size:1.05rem;line-height:1.75} .verse.l4{font-size:.92rem;line-height:1.65} .verse.l5{font-size:.82rem;line-height:1.55;text-align:left}
 .back-ref{font-family:'Jua';color:var(--mint-d);font-size:1rem;margin-top:10px;text-align:center}
 .hint-btn{margin-top:14px;padding:9px 16px;border-radius:16px;background:var(--butter);font-family:'Jua';font-size:.98rem}
 .hint-bubble{margin-top:14px;background:var(--butter);border-radius:16px;padding:10px 18px;font-size:1.15rem;position:relative;animation:pop .3s}
@@ -414,7 +419,7 @@ function renderDeck(){
   </div>
   <div class="row" style="margin-bottom:16px">
     <button class="btn mint grow" data-act="study-all" ${n?'':'disabled'}>🃏 전체 외우기</button>
-    <button class="btn pink grow" data-act="study-left" ${notYet?'':'disabled'}>🔁 못 외운 ${notYet}장</button>
+    <button class="btn pink grow" data-act="study-left" ${notYet?'':'disabled'}>🔁 못 외운 카드 ${notYet}장</button>
   </div>
   <div class="panel"><span class="tape butter"></span>
     <div class="row" style="margin:4px 0 6px"><div class="panel-title grow" style="margin:0">🃏 카드 ${n}장</div><button class="btn sky" style="padding:9px 14px" data-act="add">+ 구절 담기</button></div>
@@ -434,7 +439,7 @@ function renderPick(){
          <button class="btn butter" data-act="bible-import">📂 성경 데이터 파일 고르기</button>`}</div></div>`;
   const tabs = `<div class="tabs"><button class="${pick.tab==='direct'?'on':''}" data-act="tab" data-t="direct">✍️ 직접 고르기</button><button class="${pick.tab==='sets'?'on':''}" data-act="tab" data-t="sets">🎁 추천 구절</button></div>`;
   const body = pick.tab === 'direct' ? pickDirect(d) : pickSets(d);
-  return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기 <span class="badge known" style="font-size:.8rem;vertical-align:middle">${d.cards.length}장</span></h2><button class="btn butter" style="padding:10px 14px;font-size:.95rem;flex:none" data-act="back-deck">다 담았어요 ✓</button></div>
+  return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기 <span class="badge known" style="font-size:.8rem;vertical-align:middle">🃏 ${d.cards.length}</span></h2><button class="btn butter" style="padding:10px 14px;font-size:.95rem;flex:none" data-act="back-deck">다 담았어요 ✓</button></div>
   ${tabs}${body}
 `;
 }
@@ -502,7 +507,7 @@ function startStudy(items, from){
   go({name:'study'});
 }
 function curCard(){ const q = ses.queue[ses.i]; if (!q) return null; const d = findDeck(q.d); return d && d.cards.find(c=>c.id===q.c); }
-function verseClass(t){ const n = t.length; return n<70?'':n<140?'l2':n<240?'l3':'l4'; }
+function verseClass(t){ const n = t.length; return n<70?'':n<140?'l2':n<240?'l3':n<380?'l4':'l5'; }
 function verseHTML(c){ return c.vs ? c.vs.map(([v,t])=>`<sup>${v}</sup>${esc(t)}`).join(' ') : esc(c.t); }
 function renderStudy(){
   const c = curCard(); if (!c) return renderResult();
@@ -526,7 +531,6 @@ function renderStudy(){
       <button class="chip ${S.settings.shuffle?'on':''}" data-act="t-shuf">🔀 섞기</button>
       <span class="chip" style="box-shadow:none;background:none;color:var(--ink-soft)">${deck?deck.emo+' '+esc(deck.name):''}</span>
     </div>
-    <div class="hints-lr"><span>← 아직이에요</span><span>외웠어요 →</span></div>
     <div class="stage">
       <div class="ghost g1"></div><div class="ghost g2"></div>
       <div class="swipe enter" id="swipe">
@@ -537,22 +541,27 @@ function renderStudy(){
         </div>
       </div>
     </div>
-    <div class="actions">
-      <button class="btn pink" data-act="no">← 아직</button>
-      <button class="flipb" data-act="flip" title="뒤집기">🔄</button>
-      <button class="btn mint" data-act="yes">외웠어요 →</button>
+    <div class="swipe-guide">
+      <span class="g no" id="g-no">← 아직이에요</span>
+      <span class="mid">카드를 톡: 뒤집기<br>옆으로 밀기: 표시</span>
+      <span class="g yes" id="g-yes">외웠어요 →</span>
     </div>
-    <div class="kbd-tip">키보드: Space 뒤집기 · ← 아직 · → 외웠어요 · H 힌트 · Z 되돌리기</div>
+    <div class="kbd-tip">키보드: Space 뒤집기 · ← 아직이에요 · → 외웠어요 · H 힌트 · Z 되돌리기</div>
   </div>`;
 }
 afterRender.study = function(){
   const sw = $('#swipe'); if (!sw) return;
-  let sx=0, sy=0, dx=0, drag=false, down=false, moved=false, pid=null;
-  const yes = $('#st-yes'), no = $('#st-no');
-  const setT = x => { sw.style.transform = `translateX(${x}px) rotate(${x/18}deg)`; yes.style.opacity = Math.max(0, Math.min(1, x/110)); no.style.opacity = Math.max(0, Math.min(1, -x/110)); };
+  let sx=0, sy=0, dx=0, drag=false, down=false, moved=false, pid=null, trail=[];
+  const yes = $('#st-yes'), no = $('#st-no'), gy = $('#g-yes'), gn = $('#g-no');
+  const TH = Math.min(90, sw.clientWidth * 0.25); // 이만큼 밀면 넘어가요
+  const setT = x => {
+    sw.style.transform = `translateX(${x}px) rotate(${x/18}deg)`;
+    yes.style.opacity = Math.max(0, Math.min(1, x/TH)); no.style.opacity = Math.max(0, Math.min(1, -x/TH));
+    gy.classList.toggle('hot', x > TH*0.5); gn.classList.toggle('hot', x < -TH*0.5);
+  };
   sw.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; pid = e.pointerId;
+    down = true; drag = false; moved = false; sx = e.clientX; sy = e.clientY; dx = 0; pid = e.pointerId; trail = [[performance.now(), e.clientX]];
     sw.classList.remove('anim','enter');
   });
   sw.addEventListener('pointermove', e => {
@@ -560,13 +569,20 @@ afterRender.study = function(){
     const mx = e.clientX - sx, my = e.clientY - sy;
     if (Math.abs(mx) > 6 || Math.abs(my) > 6) moved = true;
     if (!drag && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) { drag = true; sw.classList.add('dragging'); try{ sw.setPointerCapture(pid); }catch(_){} }
-    if (drag) { dx = mx; setT(dx); e.preventDefault(); }
+    if (drag) {
+      const now = performance.now(); trail.push([now, e.clientX]); while (trail.length > 2 && now - trail[0][0] > 120) trail.shift();
+      dx = mx; setT(dx); e.preventDefault();
+    }
   });
   const end = e => {
     if (!down || (e && e.pointerId!==pid)) return;
     down = false; sw.classList.remove('dragging');
     if (drag) {
-      if (Math.abs(dx) > 100) judge(dx > 0);
+      // 휙 던지기: 마지막 0.12초 동안 빠르게 움직였으면 짧게 밀어도 넘어가요
+      const [t0, x0] = trail[0], [t1, x1] = trail[trail.length-1];
+      const vel = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;
+      const flick = Math.abs(vel) > 0.4 && Math.abs(dx) > 30 && Math.sign(vel) === Math.sign(dx);
+      if (Math.abs(dx) > TH || flick) judge(dx > 0);
       else { sw.classList.add('anim'); setT(0); }
     } else if (!moved && e && e.type==='pointerup') flip();
     drag = false;
@@ -618,7 +634,7 @@ function renderResult(){
     <div class="hero">${msg[0]}</div><h2>${msg[1]}</h2><div class="muted">${msg[2]}</div>
     <div class="score"><div style="background:var(--mint)"><b>${ok}</b>외웠어요</div><div style="background:var(--pink)"><b>${no}</b>아직이에요</div></div>
     ${missed.length ? `<div class="panel list"><span class="tape"></span><div class="panel-title" style="margin-top:4px">🔁 다시 볼 구절</div>${missed.map(c=>`<div class="card-row"><div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div></div>`).join('')}</div>`:''}
-    ${missed.length ? `<button class="btn pink block" data-act="retry-missed" style="margin-bottom:10px">🔁 못 외운 ${missed.length}장만 다시</button>` : ''}
+    ${missed.length ? `<button class="btn pink block" data-act="retry-missed" style="margin-bottom:10px">🔁 못 외운 카드 ${missed.length}장만 다시</button>` : ''}
     <div class="row"><button class="btn sky grow" data-act="retry-all">처음부터 다시</button><button class="btn butter grow" data-act="finish">${ses.from?'묶음으로':'홈으로'}</button></div>
   </div>`;
 }
@@ -740,11 +756,11 @@ document.addEventListener('click', async e => {
     case 'add-ref': {
       const d = findDeck(view.id), r = {b:pick.b, c:pick.c, v1:pick.v1, v2:pick.v2||pick.v1};
       const n = addCard(d, r);
-      if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · ${n}장`:''} 담았어요!`); pick = {tab:'direct'}; render(); window.scrollTo(0,0); }
+      if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · 카드 ${n}장`:''} 담았어요!`); pick = {tab:'direct'}; render(); window.scrollTo(0,0); }
       break;
     }
-    case 'set-one': { const d = findDeck(view.id); const [bb,c,v1,v2] = SETS[+b.dataset.s].refs[+b.dataset.r]; const r={b:bb,c,v1,v2:v2||v1}; const n = addCard(d,r); if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · ${n}장`:''} 담았어요!`); render(); } break; }
-    case 'set-all': { const d = findDeck(view.id); let n=0; SETS[+b.dataset.s].refs.forEach(([bb,c,v1,v2]) => { n += addCard(d,{b:bb,c,v1,v2:v2||v1}); }); save(); toast(n?`🧺 ${n}장 담았어요!`:'이미 모두 담았어요'); render(); break; }
+    case 'set-one': { const d = findDeck(view.id); const [bb,c,v1,v2] = SETS[+b.dataset.s].refs[+b.dataset.r]; const r={b:bb,c,v1,v2:v2||v1}; const n = addCard(d,r); if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · 카드 ${n}장`:''} 담았어요!`); render(); } break; }
+    case 'set-all': { const d = findDeck(view.id); let n=0; SETS[+b.dataset.s].refs.forEach(([bb,c,v1,v2]) => { n += addCard(d,{b:bb,c,v1,v2:v2||v1}); }); save(); toast(n?`🧺 카드 ${n}장 담았어요!`:'이미 모두 담았어요'); render(); break; }
     // 외우기
     case 'flip': flip(); break;
     case 'yes': judge(true); break;
@@ -759,7 +775,7 @@ document.addEventListener('click', async e => {
       ses.flipped = false; ses.hint = false; render(); toast(S.settings.shuffle?'🔀 카드를 섞었어요':'순서대로 볼게요'); break;
     }
     case 'quit': {
-      if (ses.results.length) { const r = await modal({title:'그만할까요?', text:`지금까지 ${ses.results.length}장을 표시했어요. 표시한 기록은 저장돼요.`, ok:'그만하기', cancel:'계속하기', okClass:'pink'}); if (!r) break; }
+      if (ses.results.length) { const r = await modal({title:'그만할까요?', text:`지금까지 카드 ${ses.results.length}장을 표시했어요. 표시한 기록은 저장돼요.`, ok:'그만하기', cancel:'계속하기', okClass:'pink'}); if (!r) break; }
       const from = ses.from; ses = null; go(from ? {name:'deck', id:from} : {name:'home'}); break;
     }
     // 결과
