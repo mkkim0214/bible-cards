@@ -434,9 +434,9 @@ function renderPick(){
          <button class="btn butter" data-act="bible-import">📂 성경 데이터 파일 고르기</button>`}</div></div>`;
   const tabs = `<div class="tabs"><button class="${pick.tab==='direct'?'on':''}" data-act="tab" data-t="direct">✍️ 직접 고르기</button><button class="${pick.tab==='sets'?'on':''}" data-act="tab" data-t="sets">🎁 추천 구절</button></div>`;
   const body = pick.tab === 'direct' ? pickDirect(d) : pickSets(d);
-  return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기</h2><span class="badge known" style="font-size:.85rem">${d.cards.length}장</span></div>
+  return `<div class="topbar"><button class="icon-btn" data-act="back-deck">‹</button><h2>${d.emo} 구절 담기 <span class="badge known" style="font-size:.8rem;vertical-align:middle">${d.cards.length}장</span></h2><button class="btn butter" style="padding:10px 14px;font-size:.95rem;flex:none" data-act="back-deck">다 담았어요 ✓</button></div>
   ${tabs}${body}
-  <div class="sticky-bottom"><button class="btn butter block" data-act="back-deck">다 담았어요 ✓</button></div>`;
+`;
 }
 function pickDirect(d){
   const p = pick;
@@ -461,9 +461,9 @@ function pickDirect(d){
     if (p.v1){
       const ps = passage(p.b,p.c,lo,hi);
       const r = {b:p.b,c:p.c,v1:lo,v2:hi};
-      const dup = d.cards.some(c => c.b===r.b && c.c===r.c && c.v1===r.v1 && c.v2===r.v2);
+      const fresh = ps.filter(([v]) => !hasVerse(d, p.b, p.c, v)).length;
       inner += `<div class="preview"><div class="pref">${esc(refLabel(r))}</div>${ps.length ? ps.map(([v,t])=>(ps.length>1?`<sup>${v}</sup>`:'')+esc(t)).join(' ') : '<span class="muted">이 절은 개역개정에 본문이 없어요 (사본 차이로 빠진 절)</span>'}</div>
-        <button class="btn mint block" style="margin-top:12px" data-act="add-ref" ${ps.length&&!dup?'':'disabled'}>${dup?'이미 담은 구절이에요':'🧺 카드에 담기'}</button>`;
+        <button class="btn mint block" style="margin-top:12px" data-act="add-ref" ${fresh?'':'disabled'}>${!ps.length?'담을 본문이 없어요':!fresh?'이미 담은 구절이에요':ps.length>1?`🧺 한 절씩 카드 ${fresh}장으로 담기`:'🧺 카드에 담기'}</button>`;
     }
   }
   return `<div class="panel">${crumbs}${inner}</div>`;
@@ -472,7 +472,7 @@ function pickSets(d){
   return SETS.map((s,si) => {
     const items = s.refs.map(([b,c,v1,v2],ri) => {
       const r = {b,c,v1,v2:v2||v1};
-      const have = d.cards.some(x => x.b===b && x.c===c && x.v1===r.v1 && x.v2===r.v2);
+      const have = passage(b,c,r.v1,r.v2).every(([v]) => hasVerse(d, b, c, v));
       const t = passage(b,c,r.v1,r.v2).map(x=>x[1]).join(' ');
       return `<div class="set-item"><div class="grow" style="min-width:0"><div class="jua">${esc(refLabel(r))}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</div></div>
         <button class="add-mini ${have?'done':''}" data-act="set-one" data-s="${si}" data-r="${ri}" ${have?'disabled':''}>${have?'✓':'+'}</button></div>`;
@@ -481,11 +481,17 @@ function pickSets(d){
       <div class="panel-title grow" style="margin:0">${s.name}</div><button class="btn mint" style="padding:8px 12px;font-size:.92rem" data-act="set-all" data-s="${si}">모두 담기</button></div>${items}</div>`;
   }).join('');
 }
+/* 이 묶음에 그 절이 (한 절 카드로든, 예전에 담은 여러 절 카드 안에든) 이미 있는지 */
+function hasVerse(d, b, c, v){ return d.cards.some(x => x.b===b && x.c===c && v>=x.v1 && v<=x.v2); }
+/* 고른 범위를 한 절씩 카드로 담고, 새로 담은 장수를 돌려줌 */
 function addCard(d, r){
-  if (d.cards.some(c => c.b===r.b && c.c===r.c && c.v1===r.v1 && c.v2===r.v2)) return false;
-  const ps = passage(r.b,r.c,r.v1,r.v2); if (!ps.length) return false;
-  d.cards.push({id:uid(), b:r.b, c:r.c, v1:r.v1, v2:r.v2, t:ps.map(x=>x[1]).join(' '), vs:ps.length>1?ps:null, st:'new', lv:0, due:null});
-  return true;
+  let n = 0;
+  for (const [v, t] of passage(r.b, r.c, r.v1, r.v2)) {
+    if (hasVerse(d, r.b, r.c, v)) continue;
+    d.cards.push({id:uid(), b:r.b, c:r.c, v1:v, v2:v, t, vs:null, st:'new', lv:0, due:null});
+    n++;
+  }
+  return n;
 }
 
 /* ================= 외우기 ================= */
@@ -733,11 +739,12 @@ document.addEventListener('click', async e => {
     }
     case 'add-ref': {
       const d = findDeck(view.id), r = {b:pick.b, c:pick.c, v1:pick.v1, v2:pick.v2||pick.v1};
-      if (addCard(d, r)) { save(); toast(`🧺 ${refLabel(r)} 담았어요!`); pick.v1 = pick.v2 = null; render(); }
+      const n = addCard(d, r);
+      if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · ${n}장`:''} 담았어요!`); pick = {tab:'direct'}; render(); window.scrollTo(0,0); }
       break;
     }
-    case 'set-one': { const d = findDeck(view.id); const [bb,c,v1,v2] = SETS[+b.dataset.s].refs[+b.dataset.r]; const r={b:bb,c,v1,v2:v2||v1}; if (addCard(d,r)) { save(); toast(`🧺 ${refLabel(r)} 담았어요!`); render(); } break; }
-    case 'set-all': { const d = findDeck(view.id); let n=0; SETS[+b.dataset.s].refs.forEach(([bb,c,v1,v2]) => { if (addCard(d,{b:bb,c,v1,v2:v2||v1})) n++; }); save(); toast(n?`🧺 ${n}장 담았어요!`:'이미 모두 담았어요'); render(); break; }
+    case 'set-one': { const d = findDeck(view.id); const [bb,c,v1,v2] = SETS[+b.dataset.s].refs[+b.dataset.r]; const r={b:bb,c,v1,v2:v2||v1}; const n = addCard(d,r); if (n) { save(); toast(`🧺 ${refLabel(r)}${n>1?` · ${n}장`:''} 담았어요!`); render(); } break; }
+    case 'set-all': { const d = findDeck(view.id); let n=0; SETS[+b.dataset.s].refs.forEach(([bb,c,v1,v2]) => { n += addCard(d,{b:bb,c,v1,v2:v2||v1}); }); save(); toast(n?`🧺 ${n}장 담았어요!`:'이미 모두 담았어요'); render(); break; }
     // 외우기
     case 'flip': flip(); break;
     case 'yes': judge(true); break;
