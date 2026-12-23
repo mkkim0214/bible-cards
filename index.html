@@ -512,7 +512,7 @@ function addCard(d, r){
 let ses = null; // {queue:[{d,c}], i, flipped, hint, results:[{k,ok}], undo:[], from}
 function startStudy(items, from){
   if (!items.length) return;
-  ses = {queue: S.settings.shuffle ? shuffle(items) : items, i:0, flipped:false, hint:false, results:[], undo:[], from};
+  ses = {queue: S.settings.shuffle ? shuffle(items) : items, i:0, flipped:false, hint:0, results:[], undo:[], from};
   go({name:'study'});
 }
 function curCard(){ const q = ses.queue[ses.i]; if (!q) return null; const d = findDeck(q.d); return d && d.cards.find(c=>c.id===q.c); }
@@ -522,6 +522,7 @@ const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const isHangul = ch => ch >= '가' && ch <= '힣';
 const chosung = ch => isHangul(ch) ? CHO[Math.floor((ch.charCodeAt(0) - 0xAC00) / 588)] : ch;
 function hintHTML(c, lv){
+  lv = +lv || 0;
   const t = c.t.trim();
   const steps = `<div class="hint-steps">${Array.from({length:HINTS},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div>`;
   const btn = lv < HINTS ? `<button class="hint-btn" data-act="hint">💡 ${['첫 글자 힌트','띄어쓰기 힌트','초성 힌트'][lv]}</button>` : '';
