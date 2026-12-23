@@ -550,9 +550,8 @@ function renderStudy(){
   const deck = findDeck(ses.queue[ses.i].d);
   const label = refLabel(c);
   const book = BOOKS[c.b-1][0], cv = `${c.c}:${c.v1}${c.v2!==c.v1?'~'+c.v2:''}`;
-  const refFace = `<div class="center ${ses.hint>1 && !rev ? 'hinted' : ''}"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div>
-      ${!rev ? hintHTML(c, ses.hint) : ''}
-      ${ses.hint && !rev ? '' : '<div class="tap-tip">카드를 톡 누르면 뒤집혀요</div>'}</div>`;
+  const refFace = `<div class="center ${ses.hint>1 && !rev ? 'hinted' : ''}" id="ref-center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div>
+      <div id="hint-area" style="width:100%;display:contents">${hintAreaHTML(c, rev)}</div></div>`;
   const verseFace = `<div class="center"><div class="verse ${verseClass(c.t)}">${verseHTML(c)}</div></div>`;
   const front = rev ? verseFace : refFace;
   const back = rev ? `<div class="center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div></div>`
@@ -625,7 +624,22 @@ afterRender.study = function(){
   sw.addEventListener('pointerup', end);
   sw.addEventListener('pointercancel', e => { if (drag) { down=false; drag=false; sw.classList.add('anim'); setT(0); } else down=false; });
 };
-function flip(){ if (!ses) return; ses.flipped = !ses.flipped; const f = $('#flipper'); if (f) f.classList.toggle('flipped', ses.flipped); }
+function flip(){
+  if (!ses) return; ses.flipped = !ses.flipped; const f = $('#flipper'); if (f) f.classList.toggle('flipped', ses.flipped);
+  // 힌트를 보고 뒤집으면, 앞면이 안 보일 때 힌트를 지워 둠 → 다시 돌렸을 때 힌트 없이 외워 보기
+  if (ses.flipped && ses.hint) { ses.hint = 0; setTimeout(updateHint, 280); }
+}
+function hintAreaHTML(c, rev){
+  if (rev) return '';
+  return hintHTML(c, ses.hint) + (ses.hint ? '' : '<div class="tap-tip">카드를 톡 누르면 뒤집혀요</div>');
+}
+function updateHint(){ // 카드 전체를 다시 그리지 않고 힌트 부분만 바꿈
+  const c = curCard(), a = $('#hint-area'), ctr = $('#ref-center');
+  if (!c || !a || S.settings.reverse) return;
+  a.innerHTML = hintAreaHTML(c, false);
+  if (ctr) ctr.classList.toggle('hinted', ses.hint > 1);
+}
+function moreHint(){ if (!ses || S.settings.reverse) return; ses.hint = Math.min((ses.hint||0) + 1, HINTS); if (ses.flipped) flip(); updateHint(); }
 let judging = false;
 function judge(ok){
   if (!ses || judging) return;
@@ -800,7 +814,7 @@ document.addEventListener('click', async e => {
     case 'flip': flip(); break;
     case 'yes': judge(true); break;
     case 'no': judge(false); break;
-    case 'hint': ses.hint = Math.min((ses.hint||0) + 1, HINTS); render(); break;
+    case 'hint': moreHint(); break;
     case 'undo': undo(); break;
     case 't-rev': S.settings.reverse = !S.settings.reverse; save(); ses.flipped = false; ses.hint = 0; render(); break;
     case 't-shuf': {
@@ -842,7 +856,7 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
   else if (e.key === 'ArrowRight') judge(true);
   else if (e.key === 'ArrowLeft') judge(false);
-  else if (e.key.toLowerCase() === 'h' && !S.settings.reverse) { ses.hint = Math.min((ses.hint||0) + 1, HINTS); render(); }
+  else if (e.key.toLowerCase() === 'h') moreHint();
   else if (e.key.toLowerCase() === 'z' || (e.key==='z' && (e.ctrlKey||e.metaKey))) undo();
 });
 
