@@ -188,14 +188,14 @@ sup{font-size:.68em;color:var(--mint-d);font-family:'Jua';margin:0 2px 0 4px}
 @media (hover:none){.kbd-tip{display:none}}
 
 /* ---------- 결과 ---------- */
-.result{text-align:center;padding-top:10px}
-.result .hero{font-size:4rem;animation:bounce 1.2s infinite ease-in-out;display:inline-block}
+.result{text-align:center;padding-top:0}
+.result .hero{font-size:3rem;animation:bounce 1.2s infinite ease-in-out;display:inline-block}
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 .result h2{font-family:'Jua';font-weight:400;font-size:1.7rem;margin:6px 0 4px}
-.score{display:flex;gap:12px;margin:20px 0}
-.score div{flex:1;border-radius:20px;padding:14px;box-shadow:var(--shadow)}
-.score b{font-family:'Jua';font-weight:400;font-size:2.1rem;display:block}
-.result .list{text-align:left}
+.score{display:flex;gap:12px;margin:14px 0}
+.score div{flex:1;border-radius:20px;padding:10px;box-shadow:var(--shadow)}
+.score b{font-family:'Jua';font-weight:400;font-size:1.8rem;display:block}
+.result .list{text-align:left;margin-top:16px}
 
 /* ---------- 모달 / 토스트 ---------- */
 .modal-bg{position:fixed;inset:0;background:rgba(91,74,66,.35);display:grid;place-items:center;z-index:50;padding:20px;animation:fade .2s}
@@ -683,9 +683,9 @@ function renderResult(){
   return `<div class="result">
     <div class="hero">${msg[0]}</div><h2>${msg[1]}</h2><div class="muted">${msg[2]}</div>
     <div class="score"><div style="background:var(--mint)"><b>${ok}</b>외웠어요</div><div style="background:var(--pink)"><b>${no}</b>아직이에요</div></div>
-    ${missed.length ? `<div class="panel list"><span class="tape"></span><div class="panel-title" style="margin-top:4px">🔁 다시 볼 구절</div>${missed.map(c=>`<div class="card-row"><div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div></div>`).join('')}</div>`:''}
     ${missed.length ? `<button class="btn pink block" data-act="retry-missed" style="margin-bottom:10px">🔁 못 외운 카드 ${missed.length}장만 다시</button>` : ''}
     <div class="row"><button class="btn sky grow" data-act="retry-all">처음부터 다시</button><button class="btn butter grow" data-act="finish">${ses.from?'묶음으로':'홈으로'}</button></div>
+    ${missed.length ? `<div class="panel list"><span class="tape"></span><div class="panel-title" style="margin-top:4px">🔁 다시 볼 말씀</div>${missed.map(c=>`<div class="card-row"><div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div></div>`).join('')}</div>`:''}
   </div>`;
 }
 function confetti(){
