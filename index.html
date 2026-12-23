@@ -415,7 +415,7 @@ function statusBadge(c){
 }
 function renderDeck(){
   const d = findDeck(view.id); if (!d) { view={name:'home'}; return renderHome(); }
-  const n = d.cards.length, known = d.cards.filter(c=>c.st==='known').length, notYet = n-known;
+  const n = d.cards.length, known = d.cards.filter(c=>c.st==='known').length, notYet = n-known, dueN = d.cards.filter(isDue).length;
   const rows = d.cards.map(c => `<div class="card-row">
       <div class="grow" style="min-width:0"><div class="ref">${esc(refLabel(c))}</div><div class="txt">${esc(c.t)}</div></div>
       ${statusBadge(c)}<button class="x-btn" data-act="del-card" data-id="${c.id}" title="카드 빼기">✕</button></div>`).join('');
@@ -426,6 +426,7 @@ function renderDeck(){
     <div style="background:var(--mint)"><b>${known}</b><span class="small">외웠어요</span></div>
     <div style="background:var(--pink)"><b>${notYet}</b><span class="small">아직이에요</span></div>
   </div>
+  ${dueN ? `<button class="btn butter block" data-act="study-due" style="margin-bottom:10px">📅 오늘 복습할 카드 ${dueN}장</button>` : ''}
   <div class="row" style="margin-bottom:16px">
     <button class="btn mint grow" data-act="study-all" ${n?'':'disabled'}>🃏 전체 외우기</button>
     <button class="btn pink grow" data-act="study-left" ${notYet?'':'disabled'}>🔁 못 외운 카드 ${notYet}장</button>
@@ -780,6 +781,7 @@ document.addEventListener('click', async e => {
       if (!r) break; d.cards = d.cards.filter(x=>x!==c); save(); render(); break;
     }
     case 'study-all': { const d = findDeck(view.id); startStudy(d.cards.map(c=>({d:d.id,c:c.id})), d.id); break; }
+    case 'study-due': { const d = findDeck(view.id); startStudy(d.cards.filter(isDue).map(c=>({d:d.id,c:c.id})), d.id); break; }
     case 'study-left': { const d = findDeck(view.id); startStudy(d.cards.filter(c=>c.st!=='known').map(c=>({d:d.id,c:c.id})), d.id); break; }
     case 'review': startStudy(allDue(), null); break;
     case 'settings': {

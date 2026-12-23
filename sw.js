@@ -1,6 +1,6 @@
 /* 말씀 암송 카드 — 오프라인용 서비스 워커
    앱 파일을 고치면 VERSION 숫자를 올려 주세요. */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const SHELL = 'shell-' + VERSION;
 const DATA = 'fonts-v1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
