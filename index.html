@@ -169,6 +169,15 @@ sup{font-size:.68em;color:var(--mint-d);font-family:'Jua';margin:0 2px 0 4px}
 .hint-btn{margin-top:14px;padding:9px 16px;border-radius:16px;background:var(--butter);font-family:'Jua';font-size:.98rem}
 .hint-bubble{margin-top:14px;background:var(--butter);border-radius:16px;padding:10px 18px;font-size:1.15rem;position:relative;animation:pop .3s}
 .hint-bubble b{font-family:'Jua';font-weight:400;font-size:1.6rem;color:var(--ink);margin-right:2px}
+.hint-bubble.wide{width:100%;padding:12px 14px;font-size:1.05rem;line-height:1.75;word-break:keep-all;text-align:center}
+.hint-bubble.wide.s2{font-size:.95rem;line-height:1.65} .hint-bubble.wide.s3{font-size:.84rem;line-height:1.55}
+.hint-bubble .lv{display:block;font-family:'Jua';font-size:.8rem;color:#B58A1F;margin-bottom:4px}
+.hint-bubble .dot{color:#D9B65A;letter-spacing:-1px}
+.hint-bubble .ini{font-family:'Jua';letter-spacing:1px}
+.center.hinted{justify-content:flex-start;padding-top:8px;gap:6px}
+.center.hinted .ref-big{font-size:1.6rem} .center.hinted .ref-book{font-size:1.05rem}
+.hint-steps{display:flex;gap:5px;justify-content:center;margin-top:6px}
+.hint-steps i{width:7px;height:7px;border-radius:50%;background:#EADFCB} .hint-steps i.on{background:var(--butter-d)}
 .stamp{position:absolute;top:44px;padding:8px 14px;border:4px solid;border-radius:14px;font-family:'Jua';font-size:1.5rem;opacity:0;z-index:3;pointer-events:none;background:rgba(255,255,255,.75)}
 .stamp.yes{left:22px;color:var(--mint-d);transform:rotate(-14deg)}
 .stamp.no{right:22px;color:var(--pink-d);transform:rotate(12deg)}
@@ -507,6 +516,31 @@ function startStudy(items, from){
   go({name:'study'});
 }
 function curCard(){ const q = ses.queue[ses.i]; if (!q) return null; const d = findDeck(q.d); return d && d.cards.find(c=>c.id===q.c); }
+/* ===== 힌트: 누를 때마다 한 단계씩 ===== */
+const HINTS = 3; // 1 첫 글자 → 2 띄어쓰기 → 3 초성
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const isHangul = ch => ch >= '가' && ch <= '힣';
+const chosung = ch => isHangul(ch) ? CHO[Math.floor((ch.charCodeAt(0) - 0xAC00) / 588)] : ch;
+function hintHTML(c, lv){
+  const t = c.t.trim();
+  const steps = `<div class="hint-steps">${Array.from({length:HINTS},(_,i)=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div>`;
+  const btn = lv < HINTS ? `<button class="hint-btn" data-act="hint">💡 ${['첫 글자 힌트','띄어쓰기 힌트','초성 힌트'][lv]}</button>` : '';
+  if (!lv) return btn;
+  if (lv === 1) return `<div class="hint-bubble">💡 <b>${esc(t[0])}</b>…로 시작해요</div>${btn}${steps}`;
+  const size = t.length < 90 ? '' : t.length < 180 ? 's2' : 's3';
+  let body;
+  if (lv === 2) { // 첫 글자만 보이고 나머지 글자는 ○, 띄어쓰기는 그대로
+    let first = true;
+    body = [...t].map(ch => {
+      if (ch === ' ') return ' ';
+      if (first && isHangul(ch)) { first = false; return `<b style="font-size:1.1em">${esc(ch)}</b>`; }
+      return isHangul(ch) ? '<span class="dot">○</span>' : esc(ch);
+    }).join('');
+  } else { // 초성
+    body = `<span class="ini">${esc([...t].map(chosung).join(''))}</span>`;
+  }
+  return `<div class="hint-bubble wide ${size}"><span class="lv">💡 ${lv===2?'띄어쓰기 힌트':'초성 힌트'}</span>${body}</div>${btn}${steps}`;
+}
 function verseClass(t){ const n = t.length; return n<70?'':n<140?'l2':n<240?'l3':n<380?'l4':'l5'; }
 function verseHTML(c){ return c.vs ? c.vs.map(([v,t])=>`<sup>${v}</sup>${esc(t)}`).join(' ') : esc(c.t); }
 function renderStudy(){
@@ -515,9 +549,9 @@ function renderStudy(){
   const deck = findDeck(ses.queue[ses.i].d);
   const label = refLabel(c);
   const book = BOOKS[c.b-1][0], cv = `${c.c}:${c.v1}${c.v2!==c.v1?'~'+c.v2:''}`;
-  const refFace = `<div class="center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div>
-      ${!rev ? (ses.hint ? `<div class="hint-bubble">💡 <b>${esc(c.t.trim()[0])}</b>…로 시작해요</div>` : `<button class="hint-btn" data-act="hint">💡 첫 글자 힌트</button>`) : ''}
-      <div class="tap-tip">카드를 톡 누르면 뒤집혀요</div></div>`;
+  const refFace = `<div class="center ${ses.hint>1 && !rev ? 'hinted' : ''}"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div>
+      ${!rev ? hintHTML(c, ses.hint) : ''}
+      ${ses.hint && !rev ? '' : '<div class="tap-tip">카드를 톡 누르면 뒤집혀요</div>'}</div>`;
   const verseFace = `<div class="center"><div class="verse ${verseClass(c.t)}">${verseHTML(c)}</div></div>`;
   const front = rev ? verseFace : refFace;
   const back = rev ? `<div class="center"><div class="ref-book">${book}</div><div class="ref-big">${cv}</div></div>`
@@ -611,7 +645,7 @@ function judge(ok){
   save();
   setTimeout(() => {
     judging = false;
-    ses.i++; ses.flipped = false; ses.hint = false;
+    ses.i++; ses.flipped = false; ses.hint = 0;
     if (ses.i >= ses.queue.length) { go({name:'result'}); confetti(); }
     else render();
   }, sw ? 260 : 0);
@@ -621,7 +655,7 @@ function undo(){
   const u = ses.undo.pop(); ses.i = u.i; ses.results.pop();
   const c = curCard(); Object.assign(c, u.prev);
   if (u.stampPrev) S.stamps[today()] = u.stampPrev; else delete S.stamps[today()];
-  ses.flipped = false; ses.hint = false; save(); render();
+  ses.flipped = false; ses.hint = 0; save(); render();
 }
 
 /* ================= 결과 ================= */
@@ -765,14 +799,14 @@ document.addEventListener('click', async e => {
     case 'flip': flip(); break;
     case 'yes': judge(true); break;
     case 'no': judge(false); break;
-    case 'hint': ses.hint = true; render(); break;
+    case 'hint': ses.hint = Math.min((ses.hint||0) + 1, HINTS); render(); break;
     case 'undo': undo(); break;
-    case 't-rev': S.settings.reverse = !S.settings.reverse; save(); ses.flipped = false; ses.hint = false; render(); break;
+    case 't-rev': S.settings.reverse = !S.settings.reverse; save(); ses.flipped = false; ses.hint = 0; render(); break;
     case 't-shuf': {
       S.settings.shuffle = !S.settings.shuffle; save();
       const done = ses.queue.slice(0, ses.i), rest = ses.queue.slice(ses.i);
       ses.queue = done.concat(S.settings.shuffle ? shuffle(rest) : rest.sort((x,y)=>{ const cx=findCardPos(x), cy=findCardPos(y); return cx-cy; }));
-      ses.flipped = false; ses.hint = false; render(); toast(S.settings.shuffle?'🔀 카드를 섞었어요':'순서대로 볼게요'); break;
+      ses.flipped = false; ses.hint = 0; render(); toast(S.settings.shuffle?'🔀 카드를 섞었어요':'순서대로 볼게요'); break;
     }
     case 'quit': {
       if (ses.results.length) { const r = await modal({title:'그만할까요?', text:`지금까지 카드 ${ses.results.length}장을 표시했어요. 표시한 기록은 저장돼요.`, ok:'그만하기', cancel:'계속하기', okClass:'pink'}); if (!r) break; }
@@ -807,7 +841,7 @@ document.addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
   else if (e.key === 'ArrowRight') judge(true);
   else if (e.key === 'ArrowLeft') judge(false);
-  else if (e.key.toLowerCase() === 'h' && !S.settings.reverse) { ses.hint = true; render(); }
+  else if (e.key.toLowerCase() === 'h' && !S.settings.reverse) { ses.hint = Math.min((ses.hint||0) + 1, HINTS); render(); }
   else if (e.key.toLowerCase() === 'z' || (e.key==='z' && (e.ctrlKey||e.metaKey))) undo();
 });
 
